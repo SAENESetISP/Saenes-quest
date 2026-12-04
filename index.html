@@ -6,70 +6,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAENES QUEST</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f8f5ff;
-  color: #403650;
-}
-main {
-  max-width: 600px;
-  margin: auto;
-  padding: 20px;
-}
-h1 {
-  color: #7955a7;
-  text-align: center;
-  margin-bottom: 5px;
-}
-.subtitle {
-  text-align: center;
-  color: #89799e;
-}
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 20px;
-  margin: 16px 0;
-  box-shadow: 0 4px 15px #ded5ed;
-}
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-button {
-  border: none;
-  border-radius: 16px;
-  padding: 18px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  color: #403650;
-}
-.purple { background: #e9ddf9; }
-.blue { background: #ddecfb; }
-.green { background: #ddf1e6; }
-.pink { background: #f9dfe9; }
-.primary {
-  background: #7955a7;
-  color: white;
-  width: 100%;
-}
-.answer {
-  display: block;
-  width: 100%;
-  margin: 10px 0;
-  background: #f0eafa;
-  text-align: left;
-}
-progress {
-  width: 100%;
-  accent-color: #9674ce;
-}
-#quiz { display: none; }
-#feedback { line-height: 1.6; }
+*{box-sizing:border-box}
+body{margin:0;background:#f8f5ff;color:#403650;font-family:Arial,sans-serif}
+main{max-width:650px;margin:auto;padding:18px 18px 100px}
+h1{text-align:center;color:#7955a7;margin-bottom:5px}
+.subtitle{text-align:center;color:#89799e}
+.card{background:white;border-radius:20px;padding:20px;margin:15px 0;box-shadow:0 4px 15px #e4dcef}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button,select{font:inherit;border:0;border-radius:14px;padding:14px;cursor:pointer}
+button{font-weight:bold;color:#403650;background:#eee7f8}
+.primary{background:#7955a7;color:white;width:100%}
+.purple{background:#e9ddf9}
+.blue{background:#ddecfb}
+.green{background:#ddf1e6}
+.pink{background:#f9dfe9}
+.answer{display:block;width:100%;margin:10px 0;text-align:left;white-space:normal}
+progress{width:100%;accent-color:#9674ce}
+select{width:100%;background:#f1ebfa;margin:8px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:center;box-shadow:0 -3px 15px #ded5ed}
+nav button{flex:1;max-width:160px;background:white;font-size:12px;padding:15px 5px}
+small{color:#89799e}
+.stat{padding:12px;background:#f5effb;border-radius:12px;margin:8px 0}
+.big{font-size:30px;font-weight:bold;color:#7955a7}
+[hidden]{display:none!important}
+#feedback{line-height:1.6}
+label{display:block;margin-top:12px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -77,223 +38,363 @@ progress {
 <h1>✨ SAENES QUEST</h1>
 <p class="subtitle">Objectif 16/20 — Concours 2027</p>
 
-<section class="card">
-  <h2>🏆 Ma progression</h2>
-  <p id="level"></p>
-  <h2 id="xp">0 XP</h2>
-  <progress id="progress" max="250" value="0"></progress>
-  <p id="countdown"></p>
-</section>
-
 <section id="home">
-  <button class="primary" onclick="start('all')">
-    ⚡ Défi du jour
-  </button>
+<div class="card">
+<div class="grid">
+<div>
+<small>Mon niveau</small>
+<h3 id="level"></h3>
+<div class="big" id="xp"></div>
+</div>
+<div>
+<small>Série de révisions</small>
+<h2 id="streak"></h2>
+<p id="countdown"></p>
+</div>
+</div>
+<progress id="xpbar" max="250"></progress>
+</div>
 
-  <h2>Choisis ton univers</h2>
+<button class="primary" onclick="daily()">⚡ Défi du jour</button>
 
-  <div class="grid">
-    <button class="purple" onclick="start('dp')">
-      ⚖️<br>Droit public
-    </button>
-    <button class="blue" onclick="start('fp')">
-      💰<br>Finances publiques
-    </button>
-    <button class="green" onclick="start('ue')">
-      🌍<br>Union européenne
-    </button>
-    <button class="pink" onclick="start('qs')">
-      💗<br>Questions sociales
-    </button>
-  </div>
+<h2>Choisis ton univers</h2>
+<div class="grid">
+<button class="purple" onclick="setup('Droit public')">⚖️<br>Droit public</button>
+<button class="blue" onclick="setup('Finances publiques')">💰<br>Finances publiques</button>
+<button class="green" onclick="setup('Union européenne')">🌍<br>Union européenne</button>
+<button class="pink" onclick="setup('Questions sociales')">💗<br>Questions sociales</button>
+</div>
 
-  <div class="card">
-    <h3>🎯 Mon objectif</h3>
-    <p>Un peu chaque jour pour réussir le concours !</p>
-  </div>
+<div class="card">
+<button class="primary" onclick="setup('all')">🎯 Entraînement personnalisé</button>
+<br><br>
+<button style="width:100%" onclick="retry()">🧠 Mission rattrapage <span id="errorcount"></span></button>
+</div>
+
+<div class="card">
+<small id="bankcount"></small>
+</div>
 </section>
 
-<section id="quiz" class="card">
-  <p id="position"></p>
-  <h2 id="question"></h2>
-  <div id="answers"></div>
-  <p id="feedback"></p>
-  <button id="next" class="primary"
-    onclick="nextQuestion()" hidden>
-    Continuer →
-  </button>
-  <br><br>
-  <button onclick="goHome()">🏠 Accueil</button>
+<section id="setup" class="card" hidden>
+<h2>🎯 Préparer ma partie</h2>
+<label>Matière</label>
+<select id="subject" onchange="chapters()">
+<option value="all">Toutes les matières</option>
+<option>Droit public</option>
+<option>Finances publiques</option>
+<option>Union européenne</option>
+<option>Questions sociales</option>
+</select>
+<label>Chapitre</label>
+<select id="chapter"></select>
+<label>Nombre de questions</label>
+<select id="quantity">
+<option>5</option>
+<option selected>10</option>
+<option>20</option>
+<option>30</option>
+</select>
+<br><br>
+<button class="primary" onclick="launch()">C'est parti ! 🚀</button>
+</section>
+
+<section id="quiz" class="card" hidden>
+<small id="position"></small>
+<progress id="quizbar"></progress>
+<h2 id="question"></h2>
+<div id="answers"></div>
+<p id="feedback"></p>
+<button id="next" class="primary" onclick="nextQuestion()" hidden>Continuer →</button>
+<br><br>
+<button onclick="home()">🏠 Accueil</button>
+</section>
+
+<section id="stats" hidden>
+<h2>📊 Mes statistiques</h2>
+<div class="card" id="summary"></div>
+<div class="card" id="subjects"></div>
+<div class="card">
+<h3>Historique des parties</h3>
+<div id="history"></div>
+</div>
+</section>
+
+<section id="trophies" hidden>
+<h2>🏆 Mes trophées</h2>
+<div id="awards"></div>
+</section>
+
+<section id="settings" hidden>
+<h2>⚙️ Paramètres</h2>
+<div class="card">
+<h3>Ma banque privée</h3>
+<p>Importe ton fichier JSON de questions. Il reste sur cet appareil.</p>
+<input type="file" id="bankfile" accept=".json,application/json" hidden onchange="importBank(event)">
+<button class="primary" onclick="document.getElementById('bankfile').click()">📥 Importer les QCM</button>
+<p id="importstatus"></p>
+</div>
+<div class="card">
+<h3>Mes sauvegardes</h3>
+<button class="primary" onclick="exportSave()">💾 Exporter ma progression</button>
+<br><br>
+<input type="file" id="savefile" accept=".json,application/json" hidden onchange="restoreSave(event)">
+<button onclick="document.getElementById('savefile').click()">Restaurer une sauvegarde</button>
+</div>
 </section>
 </main>
 
+<nav>
+<button onclick="home()">🏠<br>Accueil</button>
+<button onclick="setup('all')">🎮<br>Jouer</button>
+<button onclick="showStats()">📊<br>Stats</button>
+<button onclick="showAwards()">🏆<br>Trophées</button>
+<button onclick="page('settings')">⚙️<br>Réglages</button>
+</nav>
+
 <script>
-const questions = [
-  {
-    m: "dp",
-    q: "Quelle est la norme suprême dans l'ordre juridique interne français ?",
-    a: ["La loi", "La Constitution", "Le décret"],
-    r: 1,
-    e: "La Constitution est au sommet de la hiérarchie des normes internes."
-  },
-  {
-    m: "dp",
-    q: "Quels sont les trois principes classiques du service public ?",
-    a: ["Liberté, égalité, fraternité",
-        "Continuité, égalité, mutabilité",
-        "Neutralité, gratuité, proximité"],
-    r: 1,
-    e: "Ce sont les trois lois classiques de Rolland."
-  },
-  {
-    m: "fp",
-    q: "Que signifie LOLF ?",
-    a: ["Loi organique relative aux lois de finances",
-        "Loi ordinaire de législation fiscale",
-        "Loi organique locale financière"],
-    r: 0,
-    e: "La LOLF date du 1er août 2001."
-  },
-  {
-    m: "fp",
-    q: "La dette publique correspond à :",
-    a: ["Un déficit annuel",
-        "Un stock d'endettement",
-        "Une recette fiscale"],
-    r: 1,
-    e: "La dette est un stock, tandis que le déficit est un flux."
-  },
-  {
-    m: "ue",
-    q: "Quel traité institue l'Union européenne ?",
-    a: ["Rome", "Lisbonne", "Maastricht"],
-    r: 2,
-    e: "Le traité de Maastricht a été signé en 1992."
-  },
-  {
-    m: "ue",
-    q: "Quelle institution dispose en principe de l'initiative législative européenne ?",
-    a: ["La Commission européenne",
-        "Le Conseil européen",
-        "La Cour de justice"],
-    r: 0,
-    e: "La Commission propose en principe les textes législatifs."
-  },
-  {
-    m: "qs",
-    q: "En quelle année la Sécurité sociale française a-t-elle été créée ?",
-    a: ["1936", "1945", "1958"],
-    r: 1,
-    e: "Les ordonnances fondatrices datent d'octobre 1945."
-  },
-  {
-    m: "qs",
-    q: "Que signifie RSA ?",
-    a: ["Revenu de solidarité active",
-        "Régime social autonome",
-        "Revenu salarial annuel"],
-    r: 0,
-    e: "Le RSA garantit un revenu minimum sous conditions."
-  }
+const $=id=>document.getElementById(id);
+const subjects=['Droit public','Finances publiques','Union européenne','Questions sociales'];
+function load(key,fallback){
+try{return JSON.parse(localStorage.getItem(key))??fallback}
+catch{return fallback}
+}
+let bank=load('sqBank',[]);
+let xp=load('sqXP',Number(localStorage.getItem('saenesXP')||0));
+let history=load('sqHistory',[]);
+let records=load('sqRecords',{});
+let session=[],index=0,score=0,answered=false,mode='',choices=[];
+let active=false,started=0;
+
+function save(){
+try{
+localStorage.setItem('sqXP',JSON.stringify(xp));
+localStorage.setItem('sqHistory',JSON.stringify(history));
+localStorage.setItem('sqRecords',JSON.stringify(records));
+}catch(e){alert('Sauvegarde impossible. Vérifie le stockage du navigateur.')}
+}
+
+function validBank(data){
+return Array.isArray(data)&&data.length>0&&
+new Set(data.map(q=>q.id)).size===data.length&&
+data.every(q=>typeof q.id==='string'&&
+subjects.includes(q.m)&&typeof q.ch==='string'&&
+typeof q.q==='string'&&Array.isArray(q.a)&&
+q.a.length>=2&&q.a.every(a=>typeof a==='string')&&
+Number.isInteger(q.r)&&q.r>=0&&q.r<q.a.length&&
+typeof q.e==='string');
+}
+
+async function importBank(event){
+try{
+const data=JSON.parse(await event.target.files[0].text());
+if(!validBank(data))throw Error('Format de banque incorrect');
+localStorage.setItem('sqBank',JSON.stringify(data));
+bank=data;
+$('importstatus').textContent='✅ '+bank.length+' questions importées !';
+refresh();
+}catch(e){$('importstatus').textContent='Erreur : '+e.message}
+event.target.value='';
+}
+
+function day(d=new Date()){
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function streak(){
+const days=new Set(history.map(h=>h.day));
+let d=new Date(),n=0;
+if(!days.has(day(d)))d.setDate(d.getDate()-1);
+while(days.has(day(d))){n++;d.setDate(d.getDate()-1)}
+return n;
+}
+function errors(){
+return bank.filter(q=>records[q.id]&&records[q.id].last===false);
+}
+function refresh(){
+$('xp').textContent=xp+' XP';
+$('level').textContent=xp>=1500?'Experte':xp>=750?'Confirmée':xp>=250?'Exploratrice':'Débutante';
+$('xpbar').max=xp<250?250:xp<750?750:1500;
+$('xpbar').value=Math.min(xp,$('xpbar').max);
+$('streak').textContent='🔥 '+streak()+' j';
+const today=new Date();
+today.setHours(0,0,0,0);
+$('countdown').textContent='J-'+Math.max(0,Math.round((new Date(2027,3,9)-today)/86400000));
+$('errorcount').textContent='('+errors().length+')';
+$('bankcount').textContent=bank.length+' questions disponibles';
+}
+function page(id){
+if(active&&id!=='quiz'){
+if(!confirm('Quitter la partie en cours ? Les réponses déjà données restent enregistrées.'))return false;
+active=false;
+}
+['home','setup','quiz','stats','trophies','settings'].forEach(p=>$(p).hidden=p!==id);
+window.scrollTo(0,0);
+return true;
+}
+function home(){if(page('home'))refresh()}
+function ready(){
+if(bank.length)return true;
+alert('Importe d’abord ta banque de questions dans Réglages.');
+page('settings');
+return false;
+}
+function setup(m){
+if(!ready()||!page('setup'))return;
+$('subject').value=m;
+chapters();
+}
+function chapters(){
+const m=$('subject').value;
+const list=[...new Set(bank.filter(q=>m==='all'||q.m===m).map(q=>q.ch))].sort();
+$('chapter').replaceChildren(new Option('Tous les chapitres','all'));
+list.forEach(c=>$('chapter').add(new Option(c,c)));
+}
+function shuffle(a){
+a=[...a];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+function launch(){
+const m=$('subject').value,c=$('chapter').value;
+start(bank.filter(q=>(m==='all'||q.m===m)&&(c==='all'||q.ch===c)),Number($('quantity').value),m==='all'?'Toutes matières':m);
+}
+function daily(){
+if(!ready())return;
+if(history.some(h=>h.day===day()&&h.mode==='Défi quotidien')){
+alert('Défi du jour déjà terminé !');return;
+}
+start(bank,10,'Défi quotidien');
+}
+function retry(){
+if(!ready())return;
+if(!errors().length){alert('Aucune erreur à retravailler !');return}
+start(errors(),10,'Mission rattrapage');
+}
+function start(pool,n,label){
+if(!pool.length){alert('Aucune question disponible');return}
+if(!page('quiz'))return;
+session=shuffle(pool).slice(0,n);
+index=0;score=0;mode=label;active=true;started=Date.now();
+showQuestion();
+}
+function showQuestion(){
+answered=false;
+const q=session[index];
+$('position').textContent='Question '+(index+1)+' / '+session.length+' — '+q.ch;
+$('quizbar').max=session.length;
+$('quizbar').value=index;
+$('question').textContent=q.q;
+$('feedback').textContent='';
+$('next').hidden=true;
+$('answers').replaceChildren();
+choices=shuffle(q.a.map((text,i)=>({text,i})));
+choices.forEach(a=>{
+const b=document.createElement('button');
+b.className='answer';
+b.textContent=a.text;
+b.onclick=()=>checkAnswer(a.i);
+$('answers').appendChild(b);
+});
+}
+function checkAnswer(i){
+if(answered)return;
+answered=true;
+const q=session[index],ok=i===q.r;
+const rec=records[q.id]||{attempts:0,correct:0,last:false};
+rec.attempts++;
+if(ok){score++;xp+=10;rec.correct++}
+rec.last=ok;
+records[q.id]=rec;
+document.querySelectorAll('.answer').forEach((b,j)=>{
+b.disabled=true;
+if(choices[j].i===q.r)b.style.background='#bce8cb';
+else if(choices[j].i===i)b.style.background='#f5bfc7';
+});
+$('feedback').textContent=(ok?'🎉 Bravo ! +10 XP — ':'💡 À retenir — ')+q.e;
+$('next').hidden=false;
+$('quizbar').value=index+1;
+save();refresh();
+}
+function nextQuestion(){
+if(!answered||!active)return;
+index++;
+if(index<session.length){showQuestion();return}
+active=false;
+history.unshift({
+date:new Date().toLocaleString('fr-FR'),
+day:day(),mode,score,total:session.length,
+seconds:Math.round((Date.now()-started)/1000)
+});
+save();
+$('position').textContent='Partie terminée !';
+$('question').textContent='🏆 '+(score/session.length*20).toFixed(1)+'/20';
+$('answers').replaceChildren();
+$('feedback').textContent=score+' bonnes réponses sur '+session.length+' — '+score*10+' XP gagnés';
+$('next').hidden=true;
+refresh();
+}
+function line(parent,text){
+const d=document.createElement('div');
+d.className='stat';
+d.textContent=text;
+parent.appendChild(d);
+}
+function showStats(){
+if(!page('stats'))return;
+const total=history.reduce((s,h)=>s+h.total,0);
+const correct=history.reduce((s,h)=>s+h.score,0);
+$('summary').replaceChildren();
+line($('summary'),history.length+' parties terminées');
+line($('summary'),'Moyenne : '+(total?(correct/total*20).toFixed(1):'—')+'/20');
+line($('summary'),Object.keys(records).length+' questions travaillées');
+$('subjects').replaceChildren();
+subjects.forEach(m=>{
+const qs=bank.filter(q=>q.m===m);
+let a=0,c=0;
+qs.forEach(q=>{const r=records[q.id];if(r){a+=r.attempts;c+=r.correct}});
+line($('subjects'),m+' : '+(a?Math.round(c/a*100)+' % de réussite':'Non évalué'));
+});
+$('history').replaceChildren();
+if(!history.length)line($('history'),'Aucune partie terminée');
+history.forEach(h=>line($('history'),h.date+' — '+h.mode+' — '+(h.score/h.total*20).toFixed(1)+'/20'));
+}
+function showAwards(){
+if(!page('trophies'))return;
+$('awards').replaceChildren();
+const correct=Object.values(records).reduce((s,r)=>s+r.correct,0);
+const awards=[
+['Première victoire',correct>=1],
+['100 bonnes réponses',correct>=100],
+['Premier 20/20',history.some(h=>h.score===h.total)],
+['7 jours de révision',streak()>=7],
+['Exploratrice',xp>=250],
+['Experte',xp>=1500],
+['680 questions maîtrisées',bank.length>=680&&bank.every(q=>records[q.id]?.last===true)]
 ];
-
-let xp = Number(localStorage.getItem("saenesXP") || 0);
-let session = [];
-let index = 0;
-let score = 0;
-let answered = false;
-
-function updateXP() {
-  document.getElementById("xp").textContent = xp + " XP";
-  let level = xp >= 1500 ? "Experte" :
-              xp >= 750 ? "Confirmée" :
-              xp >= 250 ? "Exploratrice" : "Débutante";
-  document.getElementById("level").textContent = level;
-  let target = xp < 250 ? 250 : xp < 750 ? 750 : 1500;
-  document.getElementById("progress").max = target;
-  document.getElementById("progress").value = Math.min(xp,target);
+awards.forEach(a=>line($('awards'),(a[1]?'🏆 ':'🔒 ')+a[0]));
 }
-
-function start(m) {
-  session = questions.filter(q => m === "all" || q.m === m);
-  for (let i = session.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [session[i], session[j]] = [session[j], session[i]];
-  }
-  index = 0;
-  score = 0;
-  document.getElementById("home").style.display = "none";
-  document.getElementById("quiz").style.display = "block";
-  showQuestion();
+function exportSave(){
+const blob=new Blob([JSON.stringify({xp,history,records})],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;a.download='SAENES_sauvegarde_'+day()+'.json';
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-
-function showQuestion() {
-  answered = false;
-  const q = session[index];
-  document.getElementById("position").textContent =
-    "Question " + (index + 1) + " / " + session.length;
-  document.getElementById("question").textContent = q.q;
-  document.getElementById("feedback").textContent = "";
-  document.getElementById("next").hidden = true;
-  const answers = document.getElementById("answers");
-  answers.innerHTML = "";
-  q.a.forEach((a,i) => {
-    const b = document.createElement("button");
-    b.className = "answer";
-    b.textContent = a;
-    b.onclick = () => checkAnswer(i);
-    answers.appendChild(b);
-  });
+async function restoreSave(event){
+try{
+const d=JSON.parse(await event.target.files[0].text());
+if(!Number.isFinite(d.xp)||d.xp<0||!Array.isArray(d.history)||!d.records||typeof d.records!=='object')throw Error('Sauvegarde invalide');
+if(!confirm('Remplacer ta progression actuelle ?'))return;
+xp=d.xp;history=d.history;records=d.records;
+save();refresh();alert('Progression restaurée !');
+}catch(e){alert(e.message)}
+finally{event.target.value=''}
 }
-
-function checkAnswer(i) {
-  if (answered) return;
-  answered = true;
-  const q = session[index];
-  const buttons = document.querySelectorAll(".answer");
-  buttons.forEach(b => b.disabled = true);
-  buttons[q.r].style.background = "#bce8cb";
-  if (i === q.r) {
-    xp += 10;
-    score++;
-    localStorage.setItem("saenesXP",xp);
-    document.getElementById("feedback").textContent =
-      "Bravo ! +10 XP 🎉 " + q.e;
-  } else {
-    buttons[i].style.background = "#f5bfc7";
-    document.getElementById("feedback").textContent =
-      "À retenir : " + q.e;
-  }
-  updateXP();
-  document.getElementById("next").hidden = false;
-}
-
-function nextQuestion() {
-  index++;
-  if (index < session.length) {
-    showQuestion();
-  } else {
-    document.getElementById("position").textContent = "Partie terminée";
-    document.getElementById("question").textContent =
-      "🏆 " + (score / session.length * 20).toFixed(1) + "/20";
-    document.getElementById("answers").innerHTML = "";
-    document.getElementById("feedback").textContent =
-      score + " bonnes réponses sur " + session.length;
-    document.getElementById("next").hidden = true;
-  }
-}
-
-function goHome() {
-  document.getElementById("quiz").style.display = "none";
-  document.getElementById("home").style.display = "block";
-}
-
-const days = Math.max(0, Math.ceil(
-  (new Date("2027-04-09T00:00:00") - new Date()) / 86400000
-));
-document.getElementById("countdown").textContent =
-  "📅 J-" + days + " avant le concours";
-updateXP();
+refresh();
 </script>
 </body>
 </html>
