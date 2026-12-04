@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAENES QUEST</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f8f5ff;
+  color: #403650;
+}
+main {
+  max-width: 600px;
+  margin: auto;
+  padding: 20px;
+}
+h1 {
+  color: #7955a7;
+  text-align: center;
+  margin-bottom: 5px;
+}
+.subtitle {
+  text-align: center;
+  color: #89799e;
+}
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  margin: 16px 0;
+  box-shadow: 0 4px 15px #ded5ed;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+button {
+  border: none;
+  border-radius: 16px;
+  padding: 18px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #403650;
+}
+.purple { background: #e9ddf9; }
+.blue { background: #ddecfb; }
+.green { background: #ddf1e6; }
+.pink { background: #f9dfe9; }
+.primary {
+  background: #7955a7;
+  color: white;
+  width: 100%;
+}
+.answer {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  background: #f0eafa;
+  text-align: left;
+}
+progress {
+  width: 100%;
+  accent-color: #9674ce;
+}
+#quiz { display: none; }
+#feedback { line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+<h1>✨ SAENES QUEST</h1>
+<p class="subtitle">Objectif 16/20 — Concours 2027</p>
+
+<section class="card">
+  <h2>🏆 Ma progression</h2>
+  <p id="level"></p>
+  <h2 id="xp">0 XP</h2>
+  <progress id="progress" max="250" value="0"></progress>
+  <p id="countdown"></p>
+</section>
+
+<section id="home">
+  <button class="primary" onclick="start('all')">
+    ⚡ Défi du jour
+  </button>
+
+  <h2>Choisis ton univers</h2>
+
+  <div class="grid">
+    <button class="purple" onclick="start('dp')">
+      ⚖️<br>Droit public
+    </button>
+    <button class="blue" onclick="start('fp')">
+      💰<br>Finances publiques
+    </button>
+    <button class="green" onclick="start('ue')">
+      🌍<br>Union européenne
+    </button>
+    <button class="pink" onclick="start('qs')">
+      💗<br>Questions sociales
+    </button>
+  </div>
+
+  <div class="card">
+    <h3>🎯 Mon objectif</h3>
+    <p>Un peu chaque jour pour réussir le concours !</p>
+  </div>
+</section>
+
+<section id="quiz" class="card">
+  <p id="position"></p>
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="feedback"></p>
+  <button id="next" class="primary"
+    onclick="nextQuestion()" hidden>
+    Continuer →
+  </button>
+  <br><br>
+  <button onclick="goHome()">🏠 Accueil</button>
+</section>
+</main>
+
+<script>
+const questions = [
+  {
+    m: "dp",
+    q: "Quelle est la norme suprême dans l'ordre juridique interne français ?",
+    a: ["La loi", "La Constitution", "Le décret"],
+    r: 1,
+    e: "La Constitution est au sommet de la hiérarchie des normes internes."
+  },
+  {
+    m: "dp",
+    q: "Quels sont les trois principes classiques du service public ?",
+    a: ["Liberté, égalité, fraternité",
+        "Continuité, égalité, mutabilité",
+        "Neutralité, gratuité, proximité"],
+    r: 1,
+    e: "Ce sont les trois lois classiques de Rolland."
+  },
+  {
+    m: "fp",
+    q: "Que signifie LOLF ?",
+    a: ["Loi organique relative aux lois de finances",
+        "Loi ordinaire de législation fiscale",
+        "Loi organique locale financière"],
+    r: 0,
+    e: "La LOLF date du 1er août 2001."
+  },
+  {
+    m: "fp",
+    q: "La dette publique correspond à :",
+    a: ["Un déficit annuel",
+        "Un stock d'endettement",
+        "Une recette fiscale"],
+    r: 1,
+    e: "La dette est un stock, tandis que le déficit est un flux."
+  },
+  {
+    m: "ue",
+    q: "Quel traité institue l'Union européenne ?",
+    a: ["Rome", "Lisbonne", "Maastricht"],
+    r: 2,
+    e: "Le traité de Maastricht a été signé en 1992."
+  },
+  {
+    m: "ue",
+    q: "Quelle institution dispose en principe de l'initiative législative européenne ?",
+    a: ["La Commission européenne",
+        "Le Conseil européen",
+        "La Cour de justice"],
+    r: 0,
+    e: "La Commission propose en principe les textes législatifs."
+  },
+  {
+    m: "qs",
+    q: "En quelle année la Sécurité sociale française a-t-elle été créée ?",
+    a: ["1936", "1945", "1958"],
+    r: 1,
+    e: "Les ordonnances fondatrices datent d'octobre 1945."
+  },
+  {
+    m: "qs",
+    q: "Que signifie RSA ?",
+    a: ["Revenu de solidarité active",
+        "Régime social autonome",
+        "Revenu salarial annuel"],
+    r: 0,
+    e: "Le RSA garantit un revenu minimum sous conditions."
+  }
+];
+
+let xp = Number(localStorage.getItem("saenesXP") || 0);
+let session = [];
+let index = 0;
+let score = 0;
+let answered = false;
+
+function updateXP() {
+  document.getElementById("xp").textContent = xp + " XP";
+  let level = xp >= 1500 ? "Experte" :
+              xp >= 750 ? "Confirmée" :
+              xp >= 250 ? "Exploratrice" : "Débutante";
+  document.getElementById("level").textContent = level;
+  let target = xp < 250 ? 250 : xp < 750 ? 750 : 1500;
+  document.getElementById("progress").max = target;
+  document.getElementById("progress").value = Math.min(xp,target);
+}
+
+function start(m) {
+  session = questions.filter(q => m === "all" || q.m === m);
+  for (let i = session.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [session[i], session[j]] = [session[j], session[i]];
+  }
+  index = 0;
+  score = 0;
+  document.getElementById("home").style.display = "none";
+  document.getElementById("quiz").style.display = "block";
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = session[index];
+  document.getElementById("position").textContent =
+    "Question " + (index + 1) + " / " + session.length;
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("next").hidden = true;
+  const answers = document.getElementById("answers");
+  answers.innerHTML = "";
+  q.a.forEach((a,i) => {
+    const b = document.createElement("button");
+    b.className = "answer";
+    b.textContent = a;
+    b.onclick = () => checkAnswer(i);
+    answers.appendChild(b);
+  });
+}
+
+function checkAnswer(i) {
+  if (answered) return;
+  answered = true;
+  const q = session[index];
+  const buttons = document.querySelectorAll(".answer");
+  buttons.forEach(b => b.disabled = true);
+  buttons[q.r].style.background = "#bce8cb";
+  if (i === q.r) {
+    xp += 10;
+    score++;
+    localStorage.setItem("saenesXP",xp);
+    document.getElementById("feedback").textContent =
+      "Bravo ! +10 XP 🎉 " + q.e;
+  } else {
+    buttons[i].style.background = "#f5bfc7";
+    document.getElementById("feedback").textContent =
+      "À retenir : " + q.e;
+  }
+  updateXP();
+  document.getElementById("next").hidden = false;
+}
+
+function nextQuestion() {
+  index++;
+  if (index < session.length) {
+    showQuestion();
+  } else {
+    document.getElementById("position").textContent = "Partie terminée";
+    document.getElementById("question").textContent =
+      "🏆 " + (score / session.length * 20).toFixed(1) + "/20";
+    document.getElementById("answers").innerHTML = "";
+    document.getElementById("feedback").textContent =
+      score + " bonnes réponses sur " + session.length;
+    document.getElementById("next").hidden = true;
+  }
+}
+
+function goHome() {
+  document.getElementById("quiz").style.display = "none";
+  document.getElementById("home").style.display = "block";
+}
+
+const days = Math.max(0, Math.ceil(
+  (new Date("2027-04-09T00:00:00") - new Date()) / 86400000
+));
+document.getElementById("countdown").textContent =
+  "📅 J-" + days + " avant le concours";
+updateXP();
+</script>
+</body>
+</html>
