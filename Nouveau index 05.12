@@ -1,0 +1,445 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAENES QUEST</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#7955a7">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f5ff;color:#403650;font-family:Arial,sans-serif}
+main{max-width:650px;margin:auto;padding:18px 18px 100px}
+h1{text-align:center;color:#7955a7;margin-bottom:5px}
+.subtitle{text-align:center;color:#89799e}
+.card{background:white;border-radius:20px;padding:20px;margin:15px 0;box-shadow:0 4px 15px #e4dcef}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button,select{font:inherit;border:0;border-radius:14px;padding:14px;cursor:pointer}
+button{font-weight:bold;color:#403650;background:#eee7f8}
+.primary{background:#7955a7;color:white;width:100%}
+.purple{background:#e9ddf9}
+.blue{background:#ddecfb}
+.green{background:#ddf1e6}
+.pink{background:#f9dfe9}
+.answer{display:block;width:100%;margin:10px 0;text-align:left;white-space:normal}
+progress{width:100%;accent-color:#9674ce}
+select{width:100%;background:#f1ebfa;margin:8px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:center;box-shadow:0 -3px 15px #ded5ed}
+nav button{flex:1;max-width:160px;background:white;font-size:12px;padding:15px 5px}
+small{color:#89799e}
+.stat{padding:12px;background:#f5effb;border-radius:12px;margin:8px 0}
+.big{font-size:30px;font-weight:bold;color:#7955a7}
+[hidden]{display:none!important}
+#feedback{line-height:1.6}
+label{display:block;margin-top:12px;font-weight:bold}
+#flashface{width:100%;min-height:180px;white-space:pre-wrap;line-height:1.55;background:#f1e8fc;text-align:left;font-size:18px} .ratings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ratings button{padding:12px 4px;font-size:13px} nav button{min-width:0;font-size:11px;padding:12px 2px} nav{padding-bottom:env(safe-area-inset-bottom)}
+</style>
+</head>
+<body>
+<main>
+<h1>✨ SAENES QUEST</h1>
+<p class="subtitle">Objectif 16/20 — Concours 2027</p>
+
+<section id="home">
+<div class="card">
+<div class="grid">
+<div>
+<small>Mon niveau</small>
+<h3 id="level"></h3>
+<div class="big" id="xp"></div>
+</div>
+<div>
+<small>Série de révisions</small>
+<h2 id="streak"></h2>
+<p id="countdown"></p>
+</div>
+</div>
+<progress id="xpbar" max="250"></progress>
+</div>
+
+<button class="primary" onclick="daily()">⚡ Défi du jour</button>
+<div class="card"><h3>🧠 Mes flashcards</h3><p id="flashhome"></p><button class="primary" onclick="flashSetup()">Réviser mes cartes</button></div>
+
+<h2>Choisis ton univers</h2>
+<div class="grid">
+<button class="purple" onclick="setup('Droit public')">⚖️<br>Droit public</button>
+<button class="blue" onclick="setup('Finances publiques')">💰<br>Finances publiques</button>
+<button class="green" onclick="setup('Union européenne')">🌍<br>Union européenne</button>
+<button class="pink" onclick="setup('Questions sociales')">💗<br>Questions sociales</button>
+</div>
+
+<div class="card">
+<button class="primary" onclick="setup('all')">🎯 Entraînement personnalisé</button>
+<br><br>
+<button style="width:100%" onclick="retry()">🧠 Mission rattrapage <span id="errorcount"></span></button>
+</div>
+
+<div class="card">
+<small id="bankcount"></small>
+</div>
+</section>
+
+<section id="setup" class="card" hidden>
+<h2>🎯 Préparer ma partie</h2>
+<label>Matière</label>
+<select id="subject" onchange="chapters()">
+<option value="all">Toutes les matières</option>
+<option>Droit public</option>
+<option>Finances publiques</option>
+<option>Union européenne</option>
+<option>Questions sociales</option>
+</select>
+<label>Chapitre</label>
+<select id="chapter"></select>
+<label>Nombre de questions</label>
+<select id="quantity">
+<option>5</option>
+<option selected>10</option>
+<option>20</option>
+<option>30</option>
+</select>
+<br><br>
+<button class="primary" onclick="launch()">C'est parti ! 🚀</button>
+</section>
+
+<section id="quiz" class="card" hidden>
+<small id="position"></small>
+<progress id="quizbar"></progress>
+<h2 id="question"></h2>
+<div id="answers"></div>
+<p id="feedback"></p>
+<button id="next" class="primary" onclick="nextQuestion()" hidden>Continuer →</button>
+<br><br>
+<button onclick="home()">🏠 Accueil</button>
+</section>
+
+<section id="flashsetup" class="card" hidden>
+<h2>🧠 Cartes de mémorisation</h2><p id="flashoverview"></p>
+<label>Matière</label><select id="fm" onchange="flashChapters()"><option value="all">Toutes les matières</option><option>Droit public</option><option>Finances publiques</option><option>Union européenne</option><option>Questions sociales</option></select>
+<label>Chapitre</label><select id="fc"></select>
+<label>Mode</label><select id="fmode"><option value="due">À réviser aujourd’hui (nouvelles incluses)</option><option value="all">Toutes les cartes</option><option value="weak">Cartes fragiles</option></select>
+<label>Nombre de cartes</label><select id="fn"><option>5</option><option selected>10</option><option>20</option><option>30</option></select>
+<button class="primary" onclick="flashStart()">Commencer</button></section>
+<section id="flashplay" class="card" hidden><small id="fposition"></small><progress id="fbar"></progress><p id="fside"></p><button id="flashface" onclick="flashFlip()"></button><p id="fhint"></p><div id="fratings" class="ratings" hidden><button class="pink" onclick="flashRate(0)">À revoir</button><button class="purple" onclick="flashRate(1)">Hésitation</button><button class="green" onclick="flashRate(2)">Maîtrisé</button></div><p id="fresult"></p><button onclick="flashSetup()">Retour aux cartes</button></section>
+<section id="stats" hidden>
+<h2>📊 Mes statistiques</h2>
+<div class="card" id="summary"></div>
+<div class="card" id="subjects"></div><div class="card" id="flashstats"></div>
+<div class="card">
+<h3>Historique des parties</h3>
+<div id="history"></div>
+</div>
+</section>
+
+<section id="trophies" hidden>
+<h2>🏆 Mes trophées</h2>
+<div id="awards"></div>
+</section>
+
+<section id="settings" hidden>
+<h2>⚙️ Paramètres</h2>
+<div class="card">
+<h3>Ma banque privée</h3>
+<p>Importe ton fichier JSON de questions. Il reste sur cet appareil.</p>
+<input type="file" id="bankfile" accept=".json,application/json" hidden onchange="importBank(event)">
+<button class="primary" onclick="document.getElementById('bankfile').click()">📥 Importer les QCM</button>
+<p id="importstatus"></p>
+</div>
+<div class="card">
+<h3>Ma banque de flashcards</h3><p>Le fichier reste sur cet appareil.</p><input type="file" id="flashfile" accept=".json,application/json" hidden onchange="importFlash(event)"><button class="primary" onclick="$('flashfile').click()">📥 Importer les flashcards</button><p id="flashstatus"></p></div><div class="card"><h3>Mes sauvegardes</h3>
+<button class="primary" onclick="exportSave()">💾 Exporter ma progression</button>
+<br><br>
+<input type="file" id="savefile" accept=".json,application/json" hidden onchange="restoreSave(event)">
+<button onclick="document.getElementById('savefile').click()">Restaurer une sauvegarde</button>
+</div>
+</section>
+</main>
+
+<nav>
+<button onclick="home()">🏠<br>Accueil</button>
+<button onclick="setup('all')">🎮<br>Jouer</button>
+<button onclick="flashSetup()">🧠<br>Cartes</button>
+<button onclick="showStats()">📊<br>Stats</button>
+<button onclick="showAwards()">🏆<br>Trophées</button>
+<button onclick="page('settings')">⚙️<br>Réglages</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const subjects=['Droit public','Finances publiques','Union européenne','Questions sociales'];
+function load(key,fallback){
+try{return JSON.parse(localStorage.getItem(key))??fallback}
+catch{return fallback}
+}
+let bank=load('sqBank',[]);
+let flashBank=load('sqFlashBank',[]), flashRecords=load('sqFlashRecords',{});
+let fq=[], fi=0, flipped=false, flashActive=false, fdone=0, fretried=new Set();
+let xp=load('sqXP',Number(localStorage.getItem('saenesXP')||0));
+let history=load('sqHistory',[]);
+let records=load('sqRecords',{});
+let session=[],index=0,score=0,answered=false,mode='',choices=[];
+let active=false,started=0;
+
+function save(){
+try{
+localStorage.setItem('sqXP',JSON.stringify(xp));
+localStorage.setItem('sqHistory',JSON.stringify(history));
+localStorage.setItem('sqRecords',JSON.stringify(records));
+}catch(e){alert('Sauvegarde impossible. Vérifie le stockage du navigateur.')}
+}
+
+function validBank(data){
+return Array.isArray(data)&&data.length>0&&
+new Set(data.map(q=>q.id)).size===data.length&&
+data.every(q=>typeof q.id==='string'&&
+subjects.includes(q.m)&&typeof q.ch==='string'&&
+typeof q.q==='string'&&Array.isArray(q.a)&&
+q.a.length>=2&&q.a.every(a=>typeof a==='string')&&
+Number.isInteger(q.r)&&q.r>=0&&q.r<q.a.length&&
+typeof q.e==='string');
+}
+
+async function importBank(event){
+try{
+const data=JSON.parse(await event.target.files[0].text());
+if(!validBank(data))throw Error('Format de banque incorrect');
+localStorage.setItem('sqBank',JSON.stringify(data));
+bank=data;
+$('importstatus').textContent='✅ '+bank.length+' questions importées !';
+refresh();
+}catch(e){$('importstatus').textContent='Erreur : '+e.message}
+event.target.value='';
+}
+
+function day(d=new Date()){
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function streak(){
+const days=new Set(history.map(h=>h.day));
+let d=new Date(),n=0;
+if(!days.has(day(d)))d.setDate(d.getDate()-1);
+while(days.has(day(d))){n++;d.setDate(d.getDate()-1)}
+return n;
+}
+function errors(){
+return bank.filter(q=>records[q.id]&&records[q.id].last===false);
+}
+function refresh(){
+$('xp').textContent=xp+' XP';
+$('level').textContent=xp>=1500?'Experte':xp>=750?'Confirmée':xp>=250?'Exploratrice':'Débutante';
+$('xpbar').max=xp<250?250:xp<750?750:1500;
+$('xpbar').value=Math.min(xp,$('xpbar').max);
+$('streak').textContent='🔥 '+streak()+' j';
+const today=new Date();
+today.setHours(0,0,0,0);
+$('countdown').textContent='J-'+Math.max(0,Math.round((new Date(2027,3,9)-today)/86400000));
+$('errorcount').textContent='('+errors().length+')';
+$('bankcount').textContent=bank.length+' questions disponibles';
+$('flashhome').textContent=flashBank.length+' cartes · '+flashBank.filter(flashDue).length+' à réviser';
+}
+function page(id){
+if(flashActive&&id!=='flashplay'){if(!confirm('Quitter la séance de cartes ? Les évaluations sont conservées.'))return false;flashActive=false;}
+if(active&&id!=='quiz'){
+if(!confirm('Quitter la partie en cours ? Les réponses déjà données restent enregistrées.'))return false;
+active=false;
+}
+['home','setup','quiz','stats','trophies','settings','flashsetup','flashplay'].forEach(p=>$(p).hidden=p!==id);
+window.scrollTo(0,0);
+return true;
+}
+function home(){if(page('home'))refresh()}
+function ready(){
+if(bank.length)return true;
+alert('Importe d’abord ta banque de questions dans Réglages.');
+page('settings');
+return false;
+}
+function setup(m){
+if(!ready()||!page('setup'))return;
+$('subject').value=m;
+chapters();
+}
+function chapters(){
+const m=$('subject').value;
+const list=[...new Set(bank.filter(q=>m==='all'||q.m===m).map(q=>q.ch))].sort();
+$('chapter').replaceChildren(new Option('Tous les chapitres','all'));
+list.forEach(c=>$('chapter').add(new Option(c,c)));
+}
+function shuffle(a){
+a=[...a];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+function launch(){
+const m=$('subject').value,c=$('chapter').value;
+start(bank.filter(q=>(m==='all'||q.m===m)&&(c==='all'||q.ch===c)),Number($('quantity').value),m==='all'?'Toutes matières':m);
+}
+function daily(){
+if(!ready())return;
+if(history.some(h=>h.day===day()&&h.mode==='Défi quotidien')){
+alert('Défi du jour déjà terminé !');return;
+}
+start(bank,10,'Défi quotidien');
+}
+function retry(){
+if(!ready())return;
+if(!errors().length){alert('Aucune erreur à retravailler !');return}
+start(errors(),10,'Mission rattrapage');
+}
+function start(pool,n,label){
+if(!pool.length){alert('Aucune question disponible');return}
+if(!page('quiz'))return;
+session=shuffle(pool).slice(0,n);
+index=0;score=0;mode=label;active=true;started=Date.now();
+showQuestion();
+}
+function showQuestion(){
+answered=false;
+const q=session[index];
+$('position').textContent='Question '+(index+1)+' / '+session.length+' — '+q.ch;
+$('quizbar').max=session.length;
+$('quizbar').value=index;
+$('question').textContent=q.q;
+$('feedback').textContent='';
+$('next').hidden=true;
+$('answers').replaceChildren();
+choices=shuffle(q.a.map((text,i)=>({text,i})));
+choices.forEach(a=>{
+const b=document.createElement('button');
+b.className='answer';
+b.textContent=a.text;
+b.onclick=()=>checkAnswer(a.i);
+$('answers').appendChild(b);
+});
+}
+function checkAnswer(i){
+if(answered)return;
+answered=true;
+const q=session[index],ok=i===q.r;
+const rec=records[q.id]||{attempts:0,correct:0,last:false};
+rec.attempts++;
+if(ok){score++;xp+=10;rec.correct++}
+rec.last=ok;
+records[q.id]=rec;
+document.querySelectorAll('.answer').forEach((b,j)=>{
+b.disabled=true;
+if(choices[j].i===q.r)b.style.background='#bce8cb';
+else if(choices[j].i===i)b.style.background='#f5bfc7';
+});
+$('feedback').textContent=(ok?'🎉 Bravo ! +10 XP — ':'💡 À retenir — ')+q.e;
+$('next').hidden=false;
+$('quizbar').value=index+1;
+save();refresh();
+}
+function nextQuestion(){
+if(!answered||!active)return;
+index++;
+if(index<session.length){showQuestion();return}
+active=false;
+history.unshift({
+date:new Date().toLocaleString('fr-FR'),
+day:day(),mode,score,total:session.length,
+seconds:Math.round((Date.now()-started)/1000)
+});
+save();
+$('position').textContent='Partie terminée !';
+$('question').textContent='🏆 '+(score/session.length*20).toFixed(1)+'/20';
+$('answers').replaceChildren();
+$('feedback').textContent=score+' bonnes réponses sur '+session.length+' — '+score*10+' XP gagnés';
+$('next').hidden=true;
+refresh();
+}
+function line(parent,text){
+const d=document.createElement('div');
+d.className='stat';
+d.textContent=text;
+parent.appendChild(d);
+}
+function showStats(){
+if(!page('stats'))return;
+const total=history.reduce((s,h)=>s+h.total,0);
+const correct=history.reduce((s,h)=>s+h.score,0);
+$('summary').replaceChildren();
+line($('summary'),history.length+' parties terminées');
+line($('summary'),'Moyenne : '+(total?(correct/total*20).toFixed(1):'—')+'/20');
+line($('summary'),Object.keys(records).length+' questions travaillées');
+$('subjects').replaceChildren();
+subjects.forEach(m=>{
+const qs=bank.filter(q=>q.m===m);
+let a=0,c=0;
+qs.forEach(q=>{const r=records[q.id];if(r){a+=r.attempts;c+=r.correct}});
+line($('subjects'),m+' : '+(a?Math.round(c/a*100)+' % de réussite':'Non évalué'));
+});
+$('flashstats').replaceChildren();
+line($('flashstats'),'Flashcards : '+flashBank.filter(c=>flashRecords[c.id]).length+' / '+flashBank.length+' travaillées');
+line($('flashstats'),flashBank.filter(c=>flashRecords[c.id]?.level>=3).length+' cartes confirmées ou consolidées');
+subjects.forEach(m=>{const a=flashBank.filter(c=>c.m===m);line($('flashstats'),m+' : '+a.filter(c=>flashRecords[c.id]?.level>=2).length+' / '+a.length+' maîtrisées ou plus')});
+$('history').replaceChildren();
+if(!history.length)line($('history'),'Aucune partie terminée');
+history.forEach(h=>line($('history'),h.date+' — '+h.mode+' — '+(h.score/h.total*20).toFixed(1)+'/20'));
+}
+function showAwards(){
+if(!page('trophies'))return;
+$('awards').replaceChildren();
+const correct=Object.values(records).reduce((s,r)=>s+r.correct,0);
+const awards=[
+['Première victoire',correct>=1],
+['100 bonnes réponses',correct>=100],
+['Premier 20/20',history.some(h=>h.score===h.total)],
+['7 jours de révision',streak()>=7],
+['Exploratrice',xp>=250],
+['Experte',xp>=1500],
+['680 questions maîtrisées',bank.length>=680&&bank.every(q=>records[q.id]?.last===true)]
+];
+awards.forEach(a=>line($('awards'),(a[1]?'🏆 ':'🔒 ')+a[0]));
+}
+function exportSave(){
+const blob=new Blob([JSON.stringify({xp,history,records,flashRecords})],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;a.download='SAENES_sauvegarde_'+day()+'.json';
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function restoreSave(event){
+try{
+const d=JSON.parse(await event.target.files[0].text());
+if(!Number.isFinite(d.xp)||d.xp<0||!Array.isArray(d.history)||!d.records||typeof d.records!=='object')throw Error('Sauvegarde invalide');
+if(!confirm('Remplacer ta progression actuelle ?'))return;
+if(d.flashRecords!==undefined&&!validFlashRecords(d.flashRecords))throw Error('Progression des cartes invalide');
+if(d.flashRecords!==undefined){localStorage.setItem('sqFlashRecords',JSON.stringify(d.flashRecords));flashRecords=d.flashRecords;}
+xp=d.xp;history=d.history;records=d.records;
+save();refresh();alert('Progression restaurée !');
+}catch(e){alert(e.message)}
+finally{event.target.value=''}
+}
+
+
+function validFlashRecords(d){return d&&typeof d==='object'&&!Array.isArray(d)&&Object.values(d).every(r=>r&&Number.isInteger(r.level)&&r.level>=0&&r.level<=5&&typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due))}
+function flashDue(c){return !flashRecords[c.id]||flashRecords[c.id].due<=day()}
+async function importFlash(event){try{const d=JSON.parse(await event.target.files[0].text());if(!Array.isArray(d)||!d.length||!d.every(c=>c&&typeof c.id==='string'&&subjects.includes(c.m)&&typeof c.ch==='string'&&typeof c.q==='string'&&typeof c.a==='string')||new Set(d.map(c=>c.id)).size!==d.length)throw Error('Format de cartes incorrect');localStorage.setItem('sqFlashBank',JSON.stringify(d));flashBank=d;$('flashstatus').textContent='✅ '+d.length+' cartes importées';refresh()}catch(e){$('flashstatus').textContent='Erreur : '+e.message}finally{event.target.value=''}}
+function flashSetup(){if(!flashBank.length){if(page('settings'))alert('Importe d’abord le fichier de flashcards.');return}if(!page('flashsetup'))return;$('flashoverview').textContent=flashBank.filter(flashDue).length+' cartes à réviser aujourd’hui (nouvelles incluses)';flashChapters()}
+function flashChapters(){const m=$('fm').value;$('fc').replaceChildren(new Option('Tous les chapitres','all'));[...new Set(flashBank.filter(c=>m==='all'||c.m===m).map(c=>c.ch))].sort().forEach(c=>$('fc').add(new Option(c,c)))}
+function flashStart(){const m=$('fm').value,ch=$('fc').value,mode=$('fmode').value;let pool=flashBank.filter(c=>(m==='all'||m===c.m)&&(ch==='all'||ch===c.ch)&&(mode==='all'||(mode==='due'?flashDue(c):flashRecords[c.id]&&flashRecords[c.id].level<2)));if(!pool.length){alert('Aucune carte dans cette sélection.');return}if(!page('flashplay'))return;pool=shuffle(pool);if(mode==='due')pool.sort((a,b)=>Number(!flashRecords[a.id])-Number(!flashRecords[b.id]));fq=pool.slice(0,Number($('fn').value));fi=0;fdone=0;fretried=new Set();flashActive=true;flashShow()}
+function flashShow(){flipped=false;$('fresult').textContent='';$('flashface').hidden=false;$('fposition').textContent='Carte '+(fi+1)+' / '+fq.length+' — '+fq[fi].ch;$('fbar').max=fq.length;$('fbar').value=fi;$('fside').textContent='Question';$('flashface').textContent=fq[fi].q;$('fhint').textContent='Appuie pour afficher la réponse';$('fratings').hidden=true}
+function flashFlip(){if(!flashActive)return;flipped=true;$('fside').textContent='Réponse';$('flashface').textContent=fq[fi].a;$('fhint').textContent='Évalue ta restitution';$('fratings').hidden=false}
+function flashRate(r){if(!flashActive||!flipped)return;const c=fq[fi],old=flashRecords[c.id]||{level:0};const level=r===0?0:r===1?1:Math.min(5,Math.max(2,old.level+1));const d=new Date();d.setDate(d.getDate()+[0,1,3,7,15,30][level]);const next={...flashRecords,[c.id]:{level,due:day(d)}};try{localStorage.setItem('sqFlashRecords',JSON.stringify(next))}catch(e){alert('Sauvegarde impossible');return}flashRecords=next;flipped=false;fdone++;if(r===0&&!fretried.has(c.id)){fretried.add(c.id);fq.push(c)}fi++;refresh();if(fi<fq.length){flashShow();return}flashActive=false;$('flashface').hidden=true;$('fratings').hidden=true;$('fbar').value=fq.length;$('fposition').textContent='Séance terminée !';$('fside').textContent='🎉 Bravo !';$('fhint').textContent='';$('fresult').textContent=fdone+' évaluations enregistrées. Les cartes encore fragiles restent à réviser.'}
+
+refresh();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('Mode hors connexion activé'))
+      .catch(error => console.error(error));
+  });
+}
+</script>
+</body>
+</html>
