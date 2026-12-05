@@ -36,7 +36,8 @@ small{color:#89799e}
 label{display:block;margin-top:12px;font-weight:bold}
 #flashface{width:100%;min-height:180px;white-space:pre-wrap;line-height:1.55;background:#f1e8fc;text-align:left;font-size:18px} .ratings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ratings button{padding:12px 4px;font-size:13px} nav button{min-width:0;font-size:11px;padding:12px 2px} nav{padding-bottom:env(safe-area-inset-bottom)}
 #courseSearch{width:100%;padding:12px;border:1px solid #d2c0ed;border-radius:12px;font:inherit} .courseRow{display:block;width:100%;text-align:left;margin:8px 0;line-height:1.5} #courseBody p{white-space:pre-wrap;line-height:1.6} #courseBody h3{margin-top:0;color:#59417b} nav button{font-size:10px} main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-.masterGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.masterGrid button{padding:10px 2px;font-size:11px}.masterGrid button:focus{outline:2px solid #7955a7}.masterActions{display:grid;gap:8px}.masterLegend{font-size:12px;line-height:1.7}</style>
+.masterGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.masterGrid button{padding:10px 2px;font-size:11px}.masterGrid button:focus{outline:2px solid #7955a7}.masterActions{display:grid;gap:8px}.masterLegend{font-size:12px;line-height:1.7}.examMap{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.examMap button{padding:10px 2px} #examClock{font-size:32px;color:#7955a7;font-weight:bold;font-variant-numeric:tabular-nums} button:disabled{opacity:.5}
+</style>
 </head>
 <body>
 <main>
@@ -60,6 +61,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 <progress id="xpbar" max="250"></progress>
 </div>
 
+<button class="primary" style="margin-bottom:10px" onclick="examSetup()">🏆 Concours blanc</button>
 <button class="primary" onclick="daily()">⚡ Défi du jour</button>
 <div class="card"><h3>🧠 Mes flashcards</h3><p id="flashhome"></p><button class="primary" onclick="flashSetup()">Réviser mes cartes</button></div>
 
@@ -82,6 +84,9 @@ label{display:block;margin-top:12px;font-weight:bold}
 </div>
 </section>
 
+<section id="examSetup" hidden><h2>🏆 Concours blanc</h2><div class="card" id="examResume" hidden><p>Une épreuve est en cours. Le temps continue de s’écouler.</p><button class="primary" onclick="examResume()">Reprendre mon épreuve</button></div><div class="card" id="examNew"><label>Format</label><select id="examSize"><option value="10">Sprint — 10 QCM / 10 min</option><option value="20">Entraînement — 20 QCM / 20 min</option><option value="40" selected>Concours blanc — 40 QCM / 45 min</option><option value="80">Grand défi — 80 QCM / 90 min</option></select><label>Matière</label><select id="examSubject"><option value="all">Toutes les matières</option><option>Droit public</option><option>Finances publiques</option><option>Union européenne</option><option>Questions sociales</option></select><p>+1 bonne réponse · −0,5 erreur · 0 abstention. Correction à la fin.</p><button class="primary" onclick="examStart()">Commencer</button></div><div class="card"><h3>Historique des concours blancs</h3><div id="examHistory"></div></div></section>
+<section id="examPlay" hidden><div class="card"><div id="examClock" role="timer"></div><small id="examPosition"></small><h2 id="examQuestion"></h2><div id="examAnswers"></div><div class="grid"><button onclick="examChange(()=>delete exam.answers[exam.questions[exam.pos].id])">Effacer la réponse</button><button id="examFlag" onclick="examChange(()=>{const id=exam.questions[exam.pos].id;exam.flags[id]=!exam.flags[id]})"></button><button id="examPrev" onclick="examChange(()=>exam.pos--)" >← Précédente</button><button id="examNext" onclick="examChange(()=>exam.pos++)">Suivante / passer →</button></div><p id="examCount"></p><div id="examMap" class="examMap"></div><br><button class="primary" onclick="examFinish()">Valider mon épreuve</button></div></section>
+<section id="examResult" hidden><h2>Résultats du concours blanc</h2><div class="card" id="examResultBody"></div><button class="primary" onclick="$('examCorrection').hidden=!$('examCorrection').hidden">Afficher / masquer la correction</button><div id="examCorrection" hidden></div><br><button onclick="examSetup()">Retour aux concours blancs</button></section>
 <section id="courses" hidden><h2>📚 Ma bibliothèque</h2><div class="card"><p id="courseProgress"></p><progress id="courseBar"></progress><label for="courseSearch">Rechercher</label><input id="courseSearch" type="search" placeholder="Notion, chapitre, mot-clé…" oninput="renderCourses()"><label for="courseSubject">Matière</label><select id="courseSubject" onchange="renderCourses()"><option value="all">Toutes les matières</option><option>Droit public</option><option>Finances publiques</option><option>Union européenne</option><option>Questions sociales</option></select><label for="courseFilter">Afficher</label><select id="courseFilter" onchange="renderCourses()"><option value="all">Toutes les fiches</option><option value="fav">Favoris</option><option value="unread">À lire</option><option value="read">Lues</option></select></div><div id="courseList"></div></section>
 <section id="courseDetail" hidden><button onclick="openCourses()">← Bibliothèque</button><div class="card"><small id="courseCode"></small><h2 id="courseTitle"></h2><div class="grid"><button id="courseFav" onclick="toggleCourse('fav')"></button><button id="courseRead" onclick="toggleCourse('read')"></button></div></div><div id="courseBody"></div><div class="card grid"><button class="purple" onclick="courseQuiz()">🎮 QCM du chapitre</button><button class="green" onclick="courseFlash()">🧠 Cartes du chapitre</button></div></section>
 <section id="setup" class="card" hidden>
@@ -244,12 +249,13 @@ $('bankcount').textContent=bank.length+' questions disponibles';
 $('flashhome').textContent=flashBank.length+' cartes · '+flashBank.filter(flashDue).length+' à réviser';
 }
 function page(id){
+if(exam && !$ ('examPlay').hidden && id!=='examPlay' && id!=='examResult' && !confirm('Quitter l’affichage ? Le chronomètre continue.'))return false;
 if(flashActive&&id!=='flashplay'){if(!confirm('Quitter la séance de cartes ? Les évaluations sont conservées.'))return false;flashActive=false;}
 if(active&&id!=='quiz'){
 if(!confirm('Quitter la partie en cours ? Les réponses déjà données restent enregistrées.'))return false;
 active=false;
 }
-['home','setup','quiz','stats','trophies','settings','flashsetup','flashplay','courses','courseDetail'].forEach(p=>$(p).hidden=p!==id);
+['home','setup','quiz','stats','trophies','settings','flashsetup','flashplay','courses','courseDetail','examSetup','examPlay','examResult'].forEach(p=>$(p).hidden=p!==id);
 window.scrollTo(0,0);
 return true;
 }
@@ -368,11 +374,11 @@ parent.appendChild(d);
 function showStats(){
 if(!page('stats'))return;
  renderMaster();
-const total=history.reduce((s,h)=>s+h.total,0);
-const correct=history.reduce((s,h)=>s+h.score,0);
+const total=history.filter(h=>!h.exam).reduce((s,h)=>s+h.total,0);
+const correct=history.filter(h=>!h.exam).reduce((s,h)=>s+h.score,0);
 $('summary').replaceChildren();
 line($('summary'),history.length+' parties terminées');
-line($('summary'),'Moyenne : '+(total?(correct/total*20).toFixed(1):'—')+'/20');
+line($('summary'),'Moyenne entraînements : '+(total?(correct/total*20).toFixed(1):'—')+'/20');
 line($('summary'),Object.keys(records).length+' questions travaillées');
 $('subjects').replaceChildren();
 subjects.forEach(m=>{
@@ -387,7 +393,7 @@ line($('flashstats'),flashBank.filter(c=>flashRecords[c.id]?.level>=3).length+' 
 subjects.forEach(m=>{const a=flashBank.filter(c=>c.m===m);line($('flashstats'),m+' : '+a.filter(c=>flashRecords[c.id]?.level>=2).length+' / '+a.length+' maîtrisées ou plus')});
 $('history').replaceChildren();
 if(!history.length)line($('history'),'Aucune partie terminée');
-history.forEach(h=>line($('history'),h.date+' — '+h.mode+' — '+(h.score/h.total*20).toFixed(1)+'/20'));
+history.forEach(h=>line($('history'),h.date+' — '+h.mode+' — '+(h.exam?h.exam.note:h.score/h.total*20).toFixed(1)+'/20'));
 }
 function showAwards(){
 if(!page('trophies'))return;
@@ -473,7 +479,21 @@ function renderMaster(){const data=masterData(),done=data.filter(d=>d.complete),
 function masterOpen(id){const d=masterData().find(x=>x.id===id);if(!d)return;const el=$('masterDetail');el.hidden=false;el.replaceChildren();const h=document.createElement('h3');h.textContent=id+' — '+(d.course?.title||d.m);el.append(h);line(el,masterStatus(d)+(d.score===null?'': ' · '+d.score+' %'+(!d.complete?' (provisoire)':'')));line(el,'QCM : '+(d.q===null?'—':Math.round(d.q)+' %')+' · '+d.qn+'/'+d.qs.length+' travaillés');line(el,'Cartes : '+(d.f===null?'—':Math.round(d.f)+' %')+' · '+d.fn+'/'+d.fs.length+' travaillées');line(el,d.read?'Cours lu':'Cours à lire');const actions=document.createElement('div');actions.className='masterActions';const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;actions.append(b)};if(d.course)add('📚 Lire le cours',()=>openCourse(d.course));if(d.qs.length)add('🎮 QCM ciblés',()=>start(d.qs,10,'Révision ciblée '+id));if(d.fs.length)add('🧠 Flashcards ciblées',()=>{flashSetup();if($('flashsetup').hidden)return;$('fm').value=d.m;flashChapters();$('fc').value=id;$('fmode').value='all';$('fn').value='5';flashStart()});el.append(actions);el.scrollIntoView({block:'start'});}
 function masterPriority(){const d=masterData().filter(d=>(d.qs.length||d.fs.length||d.course)&&(!d.complete||d.score<80)).sort(masterRank)[0];if(d)masterOpen(d.id);else alert('Aucune priorité détectée. Continue à consolider tes acquis !');}
 
+let exam=load('sqExamActive',null), examTimer=null;
+function examNote(b,w,n){return Math.max(0,20*(b-.5*w)/n)}
+function examPersist(){try{localStorage.setItem('sqExamActive',JSON.stringify(exam));return true}catch(e){alert('Sauvegarde de l’épreuve impossible.');return false}}
+function examSetup(){if(!ready()||!page('examSetup'))return; $('examResume').hidden=!exam; $('examNew').hidden=!!exam; examHistory()}
+function examHistory(){const el=$('examHistory');el.replaceChildren();const hs=history.filter(h=>h.exam);if(!hs.length)line(el,'Aucune épreuve terminée');hs.forEach(h=>{const b=document.createElement('button');b.className='courseRow';b.textContent=h.date+' — '+h.exam.note.toFixed(2)+'/20 — '+h.total+' QCM';b.onclick=()=>examResult(h);el.append(b)})}
+function examStart(){if(exam){examResume();return}const n=Number($('examSize').value),m=$('examSubject').value,minutes=({10:10,20:20,40:45,80:90})[n];let pool=[];if(m==='all'){const quotas=subjects.map((_,i)=>Math.floor(n/4)+(i<n%4?1:0));const order=shuffle(subjects);for(let i=0;i<4;i++){const a=bank.filter(q=>q.m===order[i]);if(a.length<quotas[i]){alert('Banque insuffisante');return}pool.push(...shuffle(a).slice(0,quotas[i]))}}else{pool=shuffle(bank.filter(q=>q.m===m)).slice(0,n)}if(pool.length!==n){alert('Banque insuffisante');return}if(!page('examPlay'))return;const now=Date.now();exam={id:String(now)+'-'+Math.random().toString(36).slice(2),questions:shuffle(pool).map(q=>({...q,order:shuffle(q.a.map((_,i)=>i))})),answers:{},flags:{},pos:0,start:now,end:now+minutes*60000,m};if(!examPersist()){exam=null;examSetup();return}examRender();examTick()}
+function examResume(){if(!exam)return;if(history.some(h=>h.exam?.id===exam.id)){exam=null;examPersist();examSetup();return}if(!page('examPlay'))return;examRender();examTick()}
+function examTick(){clearTimeout(examTimer);if(!exam)return;const s=Math.max(0,Math.ceil((exam.end-Date.now())/1000));$('examClock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(!s){examFinish(true);return}examTimer=setTimeout(examTick,250)}
+function examChange(fn){if(!exam)return;if(Date.now()>=exam.end){examFinish(true);return}const old=JSON.stringify(exam);fn();if(!examPersist())exam=JSON.parse(old);examRender()}
+function examRender(){if(!exam)return;const q=exam.questions[exam.pos],n=exam.questions.length; $('examPosition').textContent='Question '+(exam.pos+1)+' / '+n+' · '+q.m; $('examQuestion').textContent=q.q;const el=$('examAnswers');el.replaceChildren();q.order.forEach(i=>{const b=document.createElement('button');b.className='answer';b.textContent=(exam.answers[q.id]===i?'● ':'○ ')+q.a[i];b.setAttribute('aria-pressed',String(exam.answers[q.id]===i));if(exam.answers[q.id]===i)b.style.background='#d2c0ed';b.onclick=()=>examChange(()=>exam.answers[q.id]=i);el.append(b)});$('examFlag').textContent=exam.flags[q.id]?'★ À revoir':'☆ Marquer à revoir';$('examPrev').disabled=exam.pos===0;$('examNext').disabled=exam.pos===n-1;$('examCount').textContent=Object.keys(exam.answers).length+' répondues · '+(n-Object.keys(exam.answers).length)+' sans réponse · '+Object.values(exam.flags).filter(Boolean).length+' à revoir';const map=$('examMap');map.replaceChildren();exam.questions.forEach((x,i)=>{const b=document.createElement('button');b.textContent=(i+1)+(exam.flags[x.id]?'★':'');b.style.background=Object.hasOwn(exam.answers,x.id)?'#ddf1e6':'#eee7f8';if(i===exam.pos)b.style.outline='2px solid #7955a7';b.onclick=()=>examChange(()=>exam.pos=i);map.append(b)})}
+function examFinish(auto=false){if(!exam)return;if(!auto&&Date.now()<exam.end&&!confirm('Valider définitivement ? '+(exam.questions.length-Object.keys(exam.answers).length)+' questions sans réponse.'))return;clearTimeout(examTimer);const e=exam;let h=history.find(x=>x.exam?.id===e.id);if(!h){let b=0,w=0;const details=e.questions.map(q=>{const a=e.answers[q.id];if(a===undefined)return {q,a:null};const ok=a===q.r;if(ok)b++;else w++;return {q,a}});const nextRecords=JSON.parse(JSON.stringify(records));details.forEach(({q,a})=>{if(a===null)return;const ok=a===q.r,r=nextRecords[q.id]||{attempts:0,correct:0};r.attempts++;r.correct+=Number(ok);r.last=ok;r.recent=[...(Array.isArray(r.recent)?r.recent:[]),ok].slice(-5);nextRecords[q.id]=r});h={date:new Date().toLocaleString('fr-FR'),day:day(),mode:'Concours blanc',score:b,total:e.questions.length,seconds:Math.max(0,Math.floor((Math.min(Date.now(),e.end)-e.start)/1000)),exam:{id:e.id,note:examNote(b,w,e.questions.length),wrong:w,blank:e.questions.length-b-w,details}};const old={records,history,xp};records=nextRecords;history=[h,...history];xp+=b*10;try{localStorage.setItem('sqRecords',JSON.stringify(records));localStorage.setItem('sqXP',JSON.stringify(xp));localStorage.setItem('sqHistory',JSON.stringify(history))}catch(err){records=old.records;history=old.history;xp=old.xp;try{localStorage.setItem('sqRecords',JSON.stringify(records));localStorage.setItem('sqXP',JSON.stringify(xp));localStorage.setItem('sqHistory',JSON.stringify(history))}catch{}alert('Enregistrement impossible. Réessaie après avoir libéré du stockage.');return}}exam=null;examPersist();refresh();examResult(h)}
+function examResult(h){if(!page('examResult'))return;const e=h.exam,el=$('examResultBody');el.replaceChildren();line(el,e.note.toFixed(2)+' / 20 — '+(e.note>=16?'Objectif atteint !':'Objectif : 16/20'));line(el,h.score+' bonnes · '+e.wrong+' erreurs · '+e.blank+' abstentions');line(el,'Points bruts : '+(h.score-.5*e.wrong)+' / '+h.total+' · pénalité : −'+(.5*e.wrong)+' points bruts');line(el,'Sans pénalité : '+(20*h.score/h.total).toFixed(2)+'/20 · Temps : '+Math.floor(h.seconds/60)+' min '+h.seconds%60+' s');subjects.forEach(m=>{const a=e.details.filter(d=>d.q.m===m);if(a.length){const b=a.filter(d=>d.a===d.q.r).length,w=a.filter(d=>d.a!==null&&d.a!==d.q.r).length;line(el,m+' : '+examNote(b,w,a.length).toFixed(2)+'/20 · '+b+' bonnes, '+w+' erreurs, '+(a.length-b-w)+' abstentions')}});const correction=$('examCorrection');correction.replaceChildren();correction.hidden=true;e.details.forEach(({q,a},i)=>{const d=document.createElement('div');d.className='stat';d.style.whiteSpace='pre-wrap';d.textContent=(i+1)+'. '+q.q+'\n'+(a===null?'Sans réponse':(a===q.r?'✓ ':'✗ ')+q.a[a])+'\nBonne réponse : '+q.a[q.r]+'\n'+q.e;correction.append(d)})}
+
 refresh();
+if(exam)examResume();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
