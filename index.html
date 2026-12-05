@@ -35,6 +35,7 @@ small{color:#89799e}
 [hidden]{display:none!important}
 #feedback{line-height:1.6}
 label{display:block;margin-top:12px;font-weight:bold}
+#flashface{width:100%;min-height:180px;white-space:pre-wrap;line-height:1.55;background:#f1e8fc;text-align:left;font-size:18px} .ratings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ratings button{padding:12px 4px;font-size:13px} nav button{min-width:0;font-size:11px;padding:12px 2px} nav{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
 <body>
@@ -60,6 +61,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 </div>
 
 <button class="primary" onclick="daily()">⚡ Défi du jour</button>
+<div class="card"><h3>🧠 Mes flashcards</h3><p id="flashhome"></p><button class="primary" onclick="flashSetup()">Réviser mes cartes</button></div>
 
 <h2>Choisis ton univers</h2>
 <div class="grid">
@@ -114,10 +116,18 @@ label{display:block;margin-top:12px;font-weight:bold}
 <button onclick="home()">🏠 Accueil</button>
 </section>
 
+<section id="flashsetup" class="card" hidden>
+<h2>🧠 Cartes de mémorisation</h2><p id="flashoverview"></p>
+<label>Matière</label><select id="fm" onchange="flashChapters()"><option value="all">Toutes les matières</option><option>Droit public</option><option>Finances publiques</option><option>Union européenne</option><option>Questions sociales</option></select>
+<label>Chapitre</label><select id="fc"></select>
+<label>Mode</label><select id="fmode"><option value="due">À réviser aujourd’hui (nouvelles incluses)</option><option value="all">Toutes les cartes</option><option value="weak">Cartes fragiles</option></select>
+<label>Nombre de cartes</label><select id="fn"><option>5</option><option selected>10</option><option>20</option><option>30</option></select>
+<button class="primary" onclick="flashStart()">Commencer</button></section>
+<section id="flashplay" class="card" hidden><small id="fposition"></small><progress id="fbar"></progress><p id="fside"></p><button id="flashface" onclick="flashFlip()"></button><p id="fhint"></p><div id="fratings" class="ratings" hidden><button class="pink" onclick="flashRate(0)">À revoir</button><button class="purple" onclick="flashRate(1)">Hésitation</button><button class="green" onclick="flashRate(2)">Maîtrisé</button></div><p id="fresult"></p><button onclick="flashSetup()">Retour aux cartes</button></section>
 <section id="stats" hidden>
 <h2>📊 Mes statistiques</h2>
 <div class="card" id="summary"></div>
-<div class="card" id="subjects"></div>
+<div class="card" id="subjects"></div><div class="card" id="flashstats"></div>
 <div class="card">
 <h3>Historique des parties</h3>
 <div id="history"></div>
@@ -139,7 +149,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 <p id="importstatus"></p>
 </div>
 <div class="card">
-<h3>Mes sauvegardes</h3>
+<h3>Ma banque de flashcards</h3><p>Le fichier reste sur cet appareil.</p><input type="file" id="flashfile" accept=".json,application/json" hidden onchange="importFlash(event)"><button class="primary" onclick="$('flashfile').click()">📥 Importer les flashcards</button><p id="flashstatus"></p></div><div class="card"><h3>Mes sauvegardes</h3>
 <button class="primary" onclick="exportSave()">💾 Exporter ma progression</button>
 <br><br>
 <input type="file" id="savefile" accept=".json,application/json" hidden onchange="restoreSave(event)">
@@ -151,6 +161,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 <nav>
 <button onclick="home()">🏠<br>Accueil</button>
 <button onclick="setup('all')">🎮<br>Jouer</button>
+<button onclick="flashSetup()">🧠<br>Cartes</button>
 <button onclick="showStats()">📊<br>Stats</button>
 <button onclick="showAwards()">🏆<br>Trophées</button>
 <button onclick="page('settings')">⚙️<br>Réglages</button>
@@ -164,6 +175,8 @@ try{return JSON.parse(localStorage.getItem(key))??fallback}
 catch{return fallback}
 }
 let bank=load('sqBank',[]);
+let flashBank=load('sqFlashBank',[]), flashRecords=load('sqFlashRecords',{});
+let fq=[], fi=0, flipped=false, flashActive=false, fdone=0, fretried=new Set();
 let xp=load('sqXP',Number(localStorage.getItem('saenesXP')||0));
 let history=load('sqHistory',[]);
 let records=load('sqRecords',{});
@@ -225,13 +238,15 @@ today.setHours(0,0,0,0);
 $('countdown').textContent='J-'+Math.max(0,Math.round((new Date(2027,3,9)-today)/86400000));
 $('errorcount').textContent='('+errors().length+')';
 $('bankcount').textContent=bank.length+' questions disponibles';
+$('flashhome').textContent=flashBank.length+' cartes · '+flashBank.filter(flashDue).length+' à réviser';
 }
 function page(id){
+if(flashActive&&id!=='flashplay'){if(!confirm('Quitter la séance de cartes ? Les évaluations sont conservées.'))return false;flashActive=false;}
 if(active&&id!=='quiz'){
 if(!confirm('Quitter la partie en cours ? Les réponses déjà données restent enregistrées.'))return false;
 active=false;
 }
-['home','setup','quiz','stats','trophies','settings'].forEach(p=>$(p).hidden=p!==id);
+['home','setup','quiz','stats','trophies','settings','flashsetup','flashplay'].forEach(p=>$(p).hidden=p!==id);
 window.scrollTo(0,0);
 return true;
 }
@@ -361,6 +376,10 @@ let a=0,c=0;
 qs.forEach(q=>{const r=records[q.id];if(r){a+=r.attempts;c+=r.correct}});
 line($('subjects'),m+' : '+(a?Math.round(c/a*100)+' % de réussite':'Non évalué'));
 });
+$('flashstats').replaceChildren();
+line($('flashstats'),'Flashcards : '+flashBank.filter(c=>flashRecords[c.id]).length+' / '+flashBank.length+' travaillées');
+line($('flashstats'),flashBank.filter(c=>flashRecords[c.id]?.level>=3).length+' cartes confirmées ou consolidées');
+subjects.forEach(m=>{const a=flashBank.filter(c=>c.m===m);line($('flashstats'),m+' : '+a.filter(c=>flashRecords[c.id]?.level>=2).length+' / '+a.length+' maîtrisées ou plus')});
 $('history').replaceChildren();
 if(!history.length)line($('history'),'Aucune partie terminée');
 history.forEach(h=>line($('history'),h.date+' — '+h.mode+' — '+(h.score/h.total*20).toFixed(1)+'/20'));
@@ -381,7 +400,7 @@ const awards=[
 awards.forEach(a=>line($('awards'),(a[1]?'🏆 ':'🔒 ')+a[0]));
 }
 function exportSave(){
-const blob=new Blob([JSON.stringify({xp,history,records})],{type:'application/json'});
+const blob=new Blob([JSON.stringify({xp,history,records,flashRecords})],{type:'application/json'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');
 a.href=url;a.download='SAENES_sauvegarde_'+day()+'.json';
@@ -393,11 +412,24 @@ try{
 const d=JSON.parse(await event.target.files[0].text());
 if(!Number.isFinite(d.xp)||d.xp<0||!Array.isArray(d.history)||!d.records||typeof d.records!=='object')throw Error('Sauvegarde invalide');
 if(!confirm('Remplacer ta progression actuelle ?'))return;
+if(d.flashRecords!==undefined&&!validFlashRecords(d.flashRecords))throw Error('Progression des cartes invalide');
+if(d.flashRecords!==undefined){localStorage.setItem('sqFlashRecords',JSON.stringify(d.flashRecords));flashRecords=d.flashRecords;}
 xp=d.xp;history=d.history;records=d.records;
 save();refresh();alert('Progression restaurée !');
 }catch(e){alert(e.message)}
 finally{event.target.value=''}
 }
+
+
+function validFlashRecords(d){return d&&typeof d==='object'&&!Array.isArray(d)&&Object.values(d).every(r=>r&&Number.isInteger(r.level)&&r.level>=0&&r.level<=5&&typeof r.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.due))}
+function flashDue(c){return !flashRecords[c.id]||flashRecords[c.id].due<=day()}
+async function importFlash(event){try{const d=JSON.parse(await event.target.files[0].text());if(!Array.isArray(d)||!d.length||!d.every(c=>c&&typeof c.id==='string'&&subjects.includes(c.m)&&typeof c.ch==='string'&&typeof c.q==='string'&&typeof c.a==='string')||new Set(d.map(c=>c.id)).size!==d.length)throw Error('Format de cartes incorrect');localStorage.setItem('sqFlashBank',JSON.stringify(d));flashBank=d;$('flashstatus').textContent='✅ '+d.length+' cartes importées';refresh()}catch(e){$('flashstatus').textContent='Erreur : '+e.message}finally{event.target.value=''}}
+function flashSetup(){if(!flashBank.length){if(page('settings'))alert('Importe d’abord le fichier de flashcards.');return}if(!page('flashsetup'))return;$('flashoverview').textContent=flashBank.filter(flashDue).length+' cartes à réviser aujourd’hui (nouvelles incluses)';flashChapters()}
+function flashChapters(){const m=$('fm').value;$('fc').replaceChildren(new Option('Tous les chapitres','all'));[...new Set(flashBank.filter(c=>m==='all'||c.m===m).map(c=>c.ch))].sort().forEach(c=>$('fc').add(new Option(c,c)))}
+function flashStart(){const m=$('fm').value,ch=$('fc').value,mode=$('fmode').value;let pool=flashBank.filter(c=>(m==='all'||m===c.m)&&(ch==='all'||ch===c.ch)&&(mode==='all'||(mode==='due'?flashDue(c):flashRecords[c.id]&&flashRecords[c.id].level<2)));if(!pool.length){alert('Aucune carte dans cette sélection.');return}if(!page('flashplay'))return;pool=shuffle(pool);if(mode==='due')pool.sort((a,b)=>Number(!flashRecords[a.id])-Number(!flashRecords[b.id]));fq=pool.slice(0,Number($('fn').value));fi=0;fdone=0;fretried=new Set();flashActive=true;flashShow()}
+function flashShow(){flipped=false;$('fresult').textContent='';$('flashface').hidden=false;$('fposition').textContent='Carte '+(fi+1)+' / '+fq.length+' — '+fq[fi].ch;$('fbar').max=fq.length;$('fbar').value=fi;$('fside').textContent='Question';$('flashface').textContent=fq[fi].q;$('fhint').textContent='Appuie pour afficher la réponse';$('fratings').hidden=true}
+function flashFlip(){if(!flashActive)return;flipped=true;$('fside').textContent='Réponse';$('flashface').textContent=fq[fi].a;$('fhint').textContent='Évalue ta restitution';$('fratings').hidden=false}
+function flashRate(r){if(!flashActive||!flipped)return;const c=fq[fi],old=flashRecords[c.id]||{level:0};const level=r===0?0:r===1?1:Math.min(5,Math.max(2,old.level+1));const d=new Date();d.setDate(d.getDate()+[0,1,3,7,15,30][level]);const next={...flashRecords,[c.id]:{level,due:day(d)}};try{localStorage.setItem('sqFlashRecords',JSON.stringify(next))}catch(e){alert('Sauvegarde impossible');return}flashRecords=next;flipped=false;fdone++;if(r===0&&!fretried.has(c.id)){fretried.add(c.id);fq.push(c)}fi++;refresh();if(fi<fq.length){flashShow();return}flashActive=false;$('flashface').hidden=true;$('fratings').hidden=true;$('fbar').value=fq.length;$('fposition').textContent='Séance terminée !';$('fside').textContent='🎉 Bravo !';$('fhint').textContent='';$('fresult').textContent=fdone+' évaluations enregistrées. Les cartes encore fragiles restent à réviser.'}
 
 refresh();
 
