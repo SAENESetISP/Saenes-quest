@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -37,7 +36,7 @@ small{color:#89799e}
 label{display:block;margin-top:12px;font-weight:bold}
 #flashface{width:100%;min-height:180px;white-space:pre-wrap;line-height:1.55;background:#f1e8fc;text-align:left;font-size:18px} .ratings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ratings button{padding:12px 4px;font-size:13px} nav button{min-width:0;font-size:11px;padding:12px 2px} nav{padding-bottom:env(safe-area-inset-bottom)}
 #courseSearch{width:100%;padding:12px;border:1px solid #d2c0ed;border-radius:12px;font:inherit} .courseRow{display:block;width:100%;text-align:left;margin:8px 0;line-height:1.5} #courseBody p{white-space:pre-wrap;line-height:1.6} #courseBody h3{margin-top:0;color:#59417b} nav button{font-size:10px} main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-</style>
+.masterGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.masterGrid button{padding:10px 2px;font-size:11px}.masterGrid button:focus{outline:2px solid #7955a7}.masterActions{display:grid;gap:8px}.masterLegend{font-size:12px;line-height:1.7}</style>
 </head>
 <body>
 <main>
@@ -128,7 +127,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 <button class="primary" onclick="flashStart()">Commencer</button></section>
 <section id="flashplay" class="card" hidden><small id="fposition"></small><progress id="fbar"></progress><p id="fside"></p><button id="flashface" onclick="flashFlip()"></button><p id="fhint"></p><div id="fratings" class="ratings" hidden><button class="pink" onclick="flashRate(0)">À revoir</button><button class="purple" onclick="flashRate(1)">Hésitation</button><button class="green" onclick="flashRate(2)">Maîtrisé</button></div><p id="fresult"></p><button onclick="flashSetup()">Retour aux cartes</button></section>
 <section id="stats" hidden>
-<h2>📊 Mes statistiques</h2>
+<h2>📊 Mes statistiques</h2><div class="card"><h3>🎯 Mon objectif 16/20</h3><div id="masterSummary"></div><button class="primary" onclick="masterPriority()">🚀 Révision prioritaire</button></div><div class="card"><h3>Ma carte de maîtrise</h3><p class="masterLegend">🟩 Maîtrisé · 🟨 À consolider · 🟥 Fragile · ⬜ Non évalué ou évaluation incomplète</p><div id="masterMap"></div></div><div class="card" id="masterDetail" hidden></div>
 <div class="card" id="summary"></div>
 <div class="card" id="subjects"></div><div class="card" id="flashstats"></div>
 <div class="card">
@@ -330,6 +329,7 @@ const rec=records[q.id]||{attempts:0,correct:0,last:false};
 rec.attempts++;
 if(ok){score++;xp+=10;rec.correct++}
 rec.last=ok;
+rec.recent=[...(Array.isArray(rec.recent)?rec.recent:[]),ok].slice(-5);
 records[q.id]=rec;
 document.querySelectorAll('.answer').forEach((b,j)=>{
 b.disabled=true;
@@ -367,6 +367,7 @@ parent.appendChild(d);
 }
 function showStats(){
 if(!page('stats'))return;
+ renderMaster();
 const total=history.reduce((s,h)=>s+h.total,0);
 const correct=history.reduce((s,h)=>s+h.score,0);
 $('summary').replaceChildren();
@@ -449,6 +450,28 @@ function courseButtons(){const r=courseRecords[currentCourse.id]||{};$('courseFa
 function toggleCourse(k){const id=currentCourse.id,r={read:false,fav:false,...courseRecords[id]};r[k]=!r[k];const next={...courseRecords,[id]:r};try{localStorage.setItem('sqCourseRecords',JSON.stringify(next));courseRecords=next;courseButtons()}catch(e){alert('Sauvegarde impossible')}}
 function courseQuiz(){const c=currentCourse;start(bank.filter(q=>q.m===c.m&&q.ch===c.id),10,c.m)}
 function courseFlash(){const c=currentCourse;if(!flashBank.some(q=>q.m===c.m&&q.ch===c.id)){alert('Aucune carte disponible pour ce chapitre.');return}flashSetup();if($('flashsetup').hidden)return;$('fm').value=c.m;flashChapters();$('fc').value=c.id;$('fmode').value='all';$('fn').value='5';flashStart()}
+
+
+function masterData(){return subjects.flatMap((m,j)=>Array.from({length:[16,17,18,17][j]},(_,i)=>{
+ const id=['DP','FP','UE','QS'][j]+'-'+String(i+1).padStart(2,'0');
+ const course=courseBank.find(c=>c.id===id&&c.m===m),qs=bank.filter(q=>q.m===m&&q.ch===id),fs=flashBank.filter(c=>c.m===m&&c.ch===id);
+ const qr=qs.map(q=>records[q.id]).filter(r=>r&&r.attempts>0),fr=fs.map(c=>flashRecords[c.id]).filter(Boolean);
+ const q=qr.length?100*qr.reduce((sum,r)=>{const a=r.recent;return sum+(Array.isArray(a)&&a.length?a.filter(Boolean).length/a.length:r.correct/r.attempts)},0)/qr.length:null;
+ const f=fr.length?100*fr.filter(r=>r.level>=2).length/fr.length:null;
+ const complete=qr.length>=8&&fr.length>=4;
+ const score=q===null||f===null?null:Math.round(.6*q+.4*f);
+ return {id,m,course,qs,fs,qn:qr.length,fn:fr.length,q,f,score,complete,read:!!courseRecords[id]?.read,wrong:qs.filter(x=>records[x.id]?.last===false).length};
+}));}
+function masterStatus(d){return !d.complete?'Évaluation incomplète':d.score>=80?'Maîtrisé':d.score>=60?'À consolider':'Fragile'}
+function masterColor(d){return !d.complete?'#e6e5e9':d.score>=80?'#b9dfc6':d.score>=60?'#f7df9d':'#f2b7bd'}
+function masterRank(a,b){return Number(b.complete)-Number(a.complete)||(a.score??-1)-(b.score??-1)||b.wrong-a.wrong||a.qn+a.fn-b.qn-b.fn||a.id.localeCompare(b.id)}
+function renderMaster(){const data=masterData(),done=data.filter(d=>d.complete),good=done.filter(d=>d.score>=80),sum=$('masterSummary');sum.replaceChildren();$('masterDetail').hidden=true;
+ line(sum,good.length+' / 68 chapitres maîtrisés');line(sum,done.length+' / 68 chapitres suffisamment évalués');line(sum,data.filter(d=>d.read).length+' / 68 cours lus');line(sum,done.length?'Maîtrise des chapitres évalués : '+Math.round(done.reduce((a,d)=>a+d.score,0)/done.length)+' %':'Maîtrise : données insuffisantes');
+ const map=$('masterMap');map.replaceChildren();subjects.forEach(m=>{const ds=data.filter(d=>d.m===m),ev=ds.filter(d=>d.complete);const h=document.createElement('h4');h.textContent=m+' — '+(ev.length?Math.round(ev.reduce((a,d)=>a+d.score,0)/ev.length)+' % ('+ev.length+'/'+ds.length+' évalués)':'Non évalué');map.append(h);const g=document.createElement('div');g.className='masterGrid';ds.forEach(d=>{const b=document.createElement('button');b.textContent=d.id;b.style.background=masterColor(d);b.title=masterStatus(d);b.onclick=()=>masterOpen(d.id);g.append(b)});map.append(g)});
+ const priorities=data.filter(d=>!d.complete||d.score<80).sort(masterRank).slice(0,3);priorities.forEach(d=>line(sum,'Priorité : '+d.id+' — '+(d.course?.title||d.m)+' · '+masterStatus(d)));
+}
+function masterOpen(id){const d=masterData().find(x=>x.id===id);if(!d)return;const el=$('masterDetail');el.hidden=false;el.replaceChildren();const h=document.createElement('h3');h.textContent=id+' — '+(d.course?.title||d.m);el.append(h);line(el,masterStatus(d)+(d.score===null?'': ' · '+d.score+' %'+(!d.complete?' (provisoire)':'')));line(el,'QCM : '+(d.q===null?'—':Math.round(d.q)+' %')+' · '+d.qn+'/'+d.qs.length+' travaillés');line(el,'Cartes : '+(d.f===null?'—':Math.round(d.f)+' %')+' · '+d.fn+'/'+d.fs.length+' travaillées');line(el,d.read?'Cours lu':'Cours à lire');const actions=document.createElement('div');actions.className='masterActions';const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;actions.append(b)};if(d.course)add('📚 Lire le cours',()=>openCourse(d.course));if(d.qs.length)add('🎮 QCM ciblés',()=>start(d.qs,10,'Révision ciblée '+id));if(d.fs.length)add('🧠 Flashcards ciblées',()=>{flashSetup();if($('flashsetup').hidden)return;$('fm').value=d.m;flashChapters();$('fc').value=id;$('fmode').value='all';$('fn').value='5';flashStart()});el.append(actions);el.scrollIntoView({block:'start'});}
+function masterPriority(){const d=masterData().filter(d=>(d.qs.length||d.fs.length||d.course)&&(!d.complete||d.score<80)).sort(masterRank)[0];if(d)masterOpen(d.id);else alert('Aucune priorité détectée. Continue à consolider tes acquis !');}
 
 refresh();
 
