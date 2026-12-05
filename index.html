@@ -36,6 +36,7 @@ small{color:#89799e}
 #feedback{line-height:1.6}
 label{display:block;margin-top:12px;font-weight:bold}
 #flashface{width:100%;min-height:180px;white-space:pre-wrap;line-height:1.55;background:#f1e8fc;text-align:left;font-size:18px} .ratings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ratings button{padding:12px 4px;font-size:13px} nav button{min-width:0;font-size:11px;padding:12px 2px} nav{padding-bottom:env(safe-area-inset-bottom)}
+#courseSearch{width:100%;padding:12px;border:1px solid #d2c0ed;border-radius:12px;font:inherit} .courseRow{display:block;width:100%;text-align:left;margin:8px 0;line-height:1.5} #courseBody p{white-space:pre-wrap;line-height:1.6} #courseBody h3{margin-top:0;color:#59417b} nav button{font-size:10px} main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -82,6 +83,8 @@ label{display:block;margin-top:12px;font-weight:bold}
 </div>
 </section>
 
+<section id="courses" hidden><h2>📚 Ma bibliothèque</h2><div class="card"><p id="courseProgress"></p><progress id="courseBar"></progress><label for="courseSearch">Rechercher</label><input id="courseSearch" type="search" placeholder="Notion, chapitre, mot-clé…" oninput="renderCourses()"><label for="courseSubject">Matière</label><select id="courseSubject" onchange="renderCourses()"><option value="all">Toutes les matières</option><option>Droit public</option><option>Finances publiques</option><option>Union européenne</option><option>Questions sociales</option></select><label for="courseFilter">Afficher</label><select id="courseFilter" onchange="renderCourses()"><option value="all">Toutes les fiches</option><option value="fav">Favoris</option><option value="unread">À lire</option><option value="read">Lues</option></select></div><div id="courseList"></div></section>
+<section id="courseDetail" hidden><button onclick="openCourses()">← Bibliothèque</button><div class="card"><small id="courseCode"></small><h2 id="courseTitle"></h2><div class="grid"><button id="courseFav" onclick="toggleCourse('fav')"></button><button id="courseRead" onclick="toggleCourse('read')"></button></div></div><div id="courseBody"></div><div class="card grid"><button class="purple" onclick="courseQuiz()">🎮 QCM du chapitre</button><button class="green" onclick="courseFlash()">🧠 Cartes du chapitre</button></div></section>
 <section id="setup" class="card" hidden>
 <h2>🎯 Préparer ma partie</h2>
 <label>Matière</label>
@@ -149,7 +152,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 <p id="importstatus"></p>
 </div>
 <div class="card">
-<h3>Ma banque de flashcards</h3><p>Le fichier reste sur cet appareil.</p><input type="file" id="flashfile" accept=".json,application/json" hidden onchange="importFlash(event)"><button class="primary" onclick="$('flashfile').click()">📥 Importer les flashcards</button><p id="flashstatus"></p></div><div class="card"><h3>Mes sauvegardes</h3>
+<h3>Ma banque de flashcards</h3><p>Le fichier reste sur cet appareil.</p><input type="file" id="flashfile" accept=".json,application/json" hidden onchange="importFlash(event)"><button class="primary" onclick="$('flashfile').click()">📥 Importer les flashcards</button><p id="flashstatus"></p></div><div class="card"><h3>Ma bibliothèque privée</h3><p>Importe les cours JSON sur cet appareil.</p><input type="file" id="courseFile" accept=".json,application/json" hidden onchange="importCourses(event)"><button class="primary" onclick="$('courseFile').click()">📥 Importer les cours</button><p id="courseStatus"></p></div><div class="card"><h3>Mes sauvegardes</h3>
 <button class="primary" onclick="exportSave()">💾 Exporter ma progression</button>
 <br><br>
 <input type="file" id="savefile" accept=".json,application/json" hidden onchange="restoreSave(event)">
@@ -162,6 +165,7 @@ label{display:block;margin-top:12px;font-weight:bold}
 <button onclick="home()">🏠<br>Accueil</button>
 <button onclick="setup('all')">🎮<br>Jouer</button>
 <button onclick="flashSetup()">🧠<br>Cartes</button>
+<button onclick="openCourses()">📚<br>Cours</button>
 <button onclick="showStats()">📊<br>Stats</button>
 <button onclick="showAwards()">🏆<br>Trophées</button>
 <button onclick="page('settings')">⚙️<br>Réglages</button>
@@ -246,7 +250,7 @@ if(active&&id!=='quiz'){
 if(!confirm('Quitter la partie en cours ? Les réponses déjà données restent enregistrées.'))return false;
 active=false;
 }
-['home','setup','quiz','stats','trophies','settings','flashsetup','flashplay'].forEach(p=>$(p).hidden=p!==id);
+['home','setup','quiz','stats','trophies','settings','flashsetup','flashplay','courses','courseDetail'].forEach(p=>$(p).hidden=p!==id);
 window.scrollTo(0,0);
 return true;
 }
@@ -400,7 +404,7 @@ const awards=[
 awards.forEach(a=>line($('awards'),(a[1]?'🏆 ':'🔒 ')+a[0]));
 }
 function exportSave(){
-const blob=new Blob([JSON.stringify({xp,history,records,flashRecords})],{type:'application/json'});
+const blob=new Blob([JSON.stringify({xp,history,records,flashRecords,courseRecords})],{type:'application/json'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');
 a.href=url;a.download='SAENES_sauvegarde_'+day()+'.json';
@@ -412,8 +416,10 @@ try{
 const d=JSON.parse(await event.target.files[0].text());
 if(!Number.isFinite(d.xp)||d.xp<0||!Array.isArray(d.history)||!d.records||typeof d.records!=='object')throw Error('Sauvegarde invalide');
 if(!confirm('Remplacer ta progression actuelle ?'))return;
+if(d.courseRecords!==undefined&&!validCourseRecords(d.courseRecords))throw Error('Progression des cours invalide');
 if(d.flashRecords!==undefined&&!validFlashRecords(d.flashRecords))throw Error('Progression des cartes invalide');
 if(d.flashRecords!==undefined){localStorage.setItem('sqFlashRecords',JSON.stringify(d.flashRecords));flashRecords=d.flashRecords;}
+if(d.courseRecords!==undefined){localStorage.setItem('sqCourseRecords',JSON.stringify(d.courseRecords));courseRecords=d.courseRecords;}
 xp=d.xp;history=d.history;records=d.records;
 save();refresh();alert('Progression restaurée !');
 }catch(e){alert(e.message)}
@@ -430,6 +436,19 @@ function flashStart(){const m=$('fm').value,ch=$('fc').value,mode=$('fmode').val
 function flashShow(){flipped=false;$('fresult').textContent='';$('flashface').hidden=false;$('fposition').textContent='Carte '+(fi+1)+' / '+fq.length+' — '+fq[fi].ch;$('fbar').max=fq.length;$('fbar').value=fi;$('fside').textContent='Question';$('flashface').textContent=fq[fi].q;$('fhint').textContent='Appuie pour afficher la réponse';$('fratings').hidden=true}
 function flashFlip(){if(!flashActive)return;flipped=true;$('fside').textContent='Réponse';$('flashface').textContent=fq[fi].a;$('fhint').textContent='Évalue ta restitution';$('fratings').hidden=false}
 function flashRate(r){if(!flashActive||!flipped)return;const c=fq[fi],old=flashRecords[c.id]||{level:0};const level=r===0?0:r===1?1:Math.min(5,Math.max(2,old.level+1));const d=new Date();d.setDate(d.getDate()+[0,1,3,7,15,30][level]);const next={...flashRecords,[c.id]:{level,due:day(d)}};try{localStorage.setItem('sqFlashRecords',JSON.stringify(next))}catch(e){alert('Sauvegarde impossible');return}flashRecords=next;flipped=false;fdone++;if(r===0&&!fretried.has(c.id)){fretried.add(c.id);fq.push(c)}fi++;refresh();if(fi<fq.length){flashShow();return}flashActive=false;$('flashface').hidden=true;$('fratings').hidden=true;$('fbar').value=fq.length;$('fposition').textContent='Séance terminée !';$('fside').textContent='🎉 Bravo !';$('fhint').textContent='';$('fresult').textContent=fdone+' évaluations enregistrées. Les cartes encore fragiles restent à réviser.'}
+
+let courseBank=load('sqCourseBank',[]),courseRecords=load('sqCourseRecords',{}),currentCourse=null;
+function validCourseRecords(d){return d&&typeof d==='object'&&!Array.isArray(d)&&Object.values(d).every(r=>r&&typeof r.read==='boolean'&&typeof r.fav==='boolean')}
+function validCourses(d){return Array.isArray(d)&&d.length>0&&new Set(d.map(c=>c?.id)).size===d.length&&d.every(c=>c&&/^(DP|FP|UE|QS)-[0-9]{2}$/.test(c.id)&&subjects.includes(c.m)&&typeof c.title==='string'&&Array.isArray(c.sections)&&c.sections.length&&c.sections.every(z=>z&&typeof z.title==='string'&&Array.isArray(z.text)&&z.text.every(t=>typeof t==='string')))}
+async function importCourses(e){try{const d=JSON.parse(await e.target.files[0].text());if(!validCourses(d))throw Error('Format des cours incorrect');localStorage.setItem('sqCourseBank',JSON.stringify(d));courseBank=d;$('courseStatus').textContent='✅ '+d.length+' fiches importées'}catch(err){$('courseStatus').textContent='Erreur : '+err.message}finally{e.target.value=''}}
+function openCourses(){if(page('courses'))renderCourses()}
+function normalizeCourse(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function renderCourses(){const m=$('courseSubject').value,f=$('courseFilter').value,q=normalizeCourse($('courseSearch').value.trim());const read=courseBank.filter(c=>courseRecords[c.id]?.read).length;$('courseProgress').textContent=read+' / '+courseBank.length+' fiches lues';$('courseBar').max=courseBank.length||1;$('courseBar').value=read;const list=$('courseList');list.replaceChildren();if(!courseBank.length){line(list,'Importe les cours dans Réglages.');return}const filtered=courseBank.filter(c=>{const r=courseRecords[c.id]||{};return(m==='all'||m===c.m)&&(f==='all'||(f==='fav'&&r.fav)||(f==='read'&&r.read)||(f==='unread'&&!r.read))&&normalizeCourse([c.id,c.title,...c.sections.flatMap(z=>[z.title,...z.text])].join(' ')).includes(q)});if(!filtered.length)line(list,'Aucune fiche correspondante.');filtered.forEach(c=>{const b=document.createElement('button');b.className='courseRow '+['purple','blue','green','pink'][subjects.indexOf(c.m)];b.textContent=(courseRecords[c.id]?.fav?'⭐ ':'')+(courseRecords[c.id]?.read?'✓ ':'')+c.id+' — '+c.title;b.onclick=()=>openCourse(c);list.appendChild(b)})}
+function openCourse(c){if(!page('courseDetail'))return;currentCourse=c;$('courseCode').textContent=c.id+' · '+c.m;$('courseTitle').textContent=c.title;const body=$('courseBody');body.replaceChildren();c.sections.forEach((z,i)=>{const box=document.createElement('div');box.className='card';const h=document.createElement('h3');h.textContent=z.title;box.appendChild(h);z.text.forEach(t=>{const p=document.createElement('p');p.textContent=t;box.appendChild(p)});body.appendChild(box)});courseButtons()}
+function courseButtons(){const r=courseRecords[currentCourse.id]||{};$('courseFav').textContent=r.fav?'⭐ Favori':'☆ Ajouter aux favoris';$('courseRead').textContent=r.read?'✓ Lue':'Marquer comme lue'}
+function toggleCourse(k){const id=currentCourse.id,r={read:false,fav:false,...courseRecords[id]};r[k]=!r[k];const next={...courseRecords,[id]:r};try{localStorage.setItem('sqCourseRecords',JSON.stringify(next));courseRecords=next;courseButtons()}catch(e){alert('Sauvegarde impossible')}}
+function courseQuiz(){const c=currentCourse;start(bank.filter(q=>q.m===c.m&&q.ch===c.id),10,c.m)}
+function courseFlash(){const c=currentCourse;if(!flashBank.some(q=>q.m===c.m&&q.ch===c.id)){alert('Aucune carte disponible pour ce chapitre.');return}flashSetup();if($('flashsetup').hidden)return;$('fm').value=c.m;flashChapters();$('fc').value=c.id;$('fmode').value='all';$('fn').value='5';flashStart()}
 
 refresh();
 
