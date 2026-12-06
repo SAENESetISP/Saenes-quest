@@ -1,9 +1,8 @@
-
 {
   "id": "./",
-  "name": "SAENES QUEST - Objectif 16/20",
-  "short_name": "SAENES QUEST",
-  "description": "Mon application ludique de revision du concours SAENES",
+  "name": "Ambition Publique",
+  "short_name": "Ambition Publique",
+  "description": "Préparez aujourd’hui votre carrière de demain.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
